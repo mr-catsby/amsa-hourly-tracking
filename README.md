@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 81 pruebas
+python -m pytest                      # 107 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -52,7 +52,8 @@ amsa_ht/
 ├─ servicios/
 │  ├─ parametros.py   parámetros con vigencia, validación y bitácora
 │  ├─ catalogos.py    lectura del REPORTE-PRODUCCION y carga de catálogos
-│  └─ captura.py      abrir turno y producción por número de parte
+│  ├─ captura.py      abrir turno y producción por número de parte
+│  └─ paros.py        paros con hora y acumulados, ventana del turno, traslapes
 ├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo
 ├─ scripts/           cargar_catalogos, generar_tokens
 ├─ diseno/tokens.json copia del sistema de diseño (colores, tipografía, espaciado)
@@ -74,7 +75,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 1b: 14 tablas, migración inicial, base creada al arrancar, turnos y parámetros vigentes.
 - [x] Entrega 1c: catálogos desde el Excel (9 áreas, 9 subáreas, 96 causas, 91 números de parte), migración 0002, tokens del sistema de diseño y fuentes empaquetadas.
 - [x] Entrega 2a: pantalla Captura: abrir el turno (sin duplicar), moldes programados, vaciados y no vaciados por número de parte, totales y semáforo de cumplimiento.
-- [ ] Entrega 2b: paros del turno (con hora y acumulados).
+- [x] Entrega 2b: paros del turno con hora (24 h, el 3° cruza la medianoche) o acumulados, causa del catálogo, validación de traslapes y de tiempo del turno, totales por categoría.
+- [ ] Entrega 2c: pantalla Hora × hora.
 
 ## Fuentes
 

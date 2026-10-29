@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from amsa_ht.servicios import captura as cap
+from amsa_ht.servicios import paros
 from amsa_ht.web.plantillas import render
 
 router = APIRouter(prefix="/captura")
@@ -67,16 +68,28 @@ def _registro(sesion, registro_id: int):
 
 
 def _pantalla_turno(request: Request, sesion, registro, error: str | None = None,
-                    error_fila: int | None = None, valores: dict | None = None, status_code: int = 200):
+                    error_fila: int | None = None, valores: dict | None = None, status_code: int = 200,
+                    seccion: str = "produccion"):
+    registro_paros = paros.cargar(sesion, registro.id)
+    # El error y lo escrito se muestran en la sección que los produjo;
+    # error_fila: None = formulario de alta, un id = esa fila.
+    en_prod, en_paros = seccion == "produccion", seccion == "paros"
     return render(request, "captura_turno.html", {
         "activa": "captura",
         "r": registro,
         "res": cap.resumen(sesion, registro),
+        "rp": paros.resumen(registro_paros),
         "partes": cap.catalogo_partes(sesion),
+        "grupos_causas": paros.opciones_causas(sesion),
+        "categorias": paros.CATEGORIA_TEXTO,
         "editable": registro.estado == "borrador",
         "error": error,
-        "error_fila": error_fila,  # None = formulario de alta; un id = esa fila
-        "valores": valores or {},
+        "error_fila": error_fila if en_prod else -1,
+        "valores": (valores or {}) if en_prod else {},
+        "error_paro": error_fila if en_paros else -1,
+        "valores_paro": (valores or {}) if en_paros else {},
+        "hay_error_prod": bool(error) and en_prod,
+        "hay_error_paro": bool(error) and en_paros,
     }, status_code=status_code)
 
 
@@ -138,3 +151,57 @@ def borrar(request: Request, registro_id: int, produccion_id: int):
         except cap.CapturaInvalida as e:
             return _pantalla_turno(request, sesion, registro, str(e), status_code=400)
         return _ir(registro_id, "#produccion")
+
+
+# ---------------------------------------------------------------- paros del turno
+
+
+def _registro_paros(sesion, registro_id: int):
+    try:
+        return paros.cargar(sesion, registro_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="No existe ese turno.") from None
+
+
+@router.post("/{registro_id}/paros")
+async def agregar_paro(request: Request, registro_id: int):
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    with request.app.state.fabrica() as sesion:
+        registro = _registro_paros(sesion, registro_id)
+        try:
+            paros.agregar(sesion, registro, form)
+        except cap.CapturaInvalida as e:
+            sesion.rollback()
+            return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e), valores=form,
+                                   status_code=400, seccion="paros")
+        return _ir(registro_id, "#paros")
+
+
+@router.post("/{registro_id}/paros/{evento_id}")
+async def actualizar_paro(request: Request, registro_id: int, evento_id: int):
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    with request.app.state.fabrica() as sesion:
+        registro = _registro_paros(sesion, registro_id)
+        try:
+            paros.actualizar(sesion, registro, evento_id, form)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="No existe ese paro.") from None
+        except cap.CapturaInvalida as e:
+            sesion.rollback()
+            return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e), error_fila=evento_id,
+                                   valores=form, status_code=400, seccion="paros")
+        return _ir(registro_id, "#paros")
+
+
+@router.post("/{registro_id}/paros/{evento_id}/borrar")
+def borrar_paro(request: Request, registro_id: int, evento_id: int):
+    with request.app.state.fabrica() as sesion:
+        registro = _registro_paros(sesion, registro_id)
+        try:
+            paros.borrar(sesion, registro, evento_id)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="No existe ese paro.") from None
+        except cap.CapturaInvalida as e:
+            return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e),
+                                   status_code=400, seccion="paros")
+        return _ir(registro_id, "#paros")

@@ -88,3 +88,14 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--cian); outl
 .fila-error { outline: 2px solid var(--critical); outline-offset: -2px; }
 .modelo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acciones-fila { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-1); }
+
+/* ---------------------------------------------------------------- paros */
+.rejilla-paros { min-width: 1120px; display: flex; flex-direction: column; }
+.fila-paro { display: grid; grid-template-columns: 128px 104px 104px 72px minmax(260px, 2fr) minmax(200px, 1.5fr) 132px;
+  gap: var(--space-2); align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; margin: 0; }
+.fila-paro .num, .fila-paro input.num { text-align: right; }
+.fila-paro input[name="inicio"], .fila-paro input[name="fin"] { font-family: var(--font-mono); text-align: center; }
+.fila-planificada { background: var(--sunken); }
+.celda-causa { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.texto-ambar { color: var(--warning-text); font-weight: 600; }
+.kpis-fila { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
