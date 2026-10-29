@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import semaforo, aviso_error %}
+{% block titulo %}{{ app_nombre }} · {{ r.turno.nombre }} turno {{ r.fecha_produccion|fecha_corta }}{% endblock %}
+{% block contenido %}
+<div class="encabezado-pantalla">
+  <div>
+    <a href="/captura" class="volver">← Turnos</a>
+    <h1 class="titulo-pantalla">Captura · {{ r.turno.nombre }} turno, {{ r.fecha_produccion|fecha_corta }}</h1>
+    <p class="subtitulo">{{ r.turno.hora_inicio.strftime('%H:%M') }}–{{ r.turno.hora_fin.strftime('%H:%M') }} · {{ '%.1f'|format(r.horas_disponibles) }} h disponibles · línea {{ r.linea.nombre }}</p>
+  </div>
+  {% if editable %}{{ semaforo(None, "Borrador") }}{% else %}{{ semaforo("verde", "Cerrado") }}{% endif %}
+</div>
+
+{{ aviso_error(error) }}
+
+<section class="kpis-fila" aria-label="Así va el turno">
+  <div class="tarjeta">
+    <div class="encabezado">MOLDES VACIADOS</div>
+    <div class="kpi">{{ res.vaciados|miles }}</div>
+    <div class="nota">de {{ res.programados|miles }} programados</div>
+  </div>
+  <div class="tarjeta">
+    <div class="encabezado">CUMPLIMIENTO DEL PROGRAMA</div>
+    <div class="kpi">{{ res.cumplimiento|pct }}</div>
+    {% if res.cumplimiento is not none %}
+      {{ semaforo(res.estado_cumplimiento, {"verde": "En meta", "ambar": "Atención", "rojo": "Fuera de meta"}[res.estado_cumplimiento] ~ " · objetivo " ~ '%.0f'|format(res.objetivo_cumplimiento) ~ " %") }}
+    {% else %}
+      <div class="nota">Captura los moldes programados</div>
+    {% endif %}
+  </div>
+  <div class="tarjeta">
+    <div class="encabezado">EFICIENCIA DE MOLDEO</div>
+    <div class="kpi">{{ res.eficiencia|pct }}</div>
+    <div class="nota">{{ res.no_vaciados|miles }} moldes no vaciados</div>
+  </div>
+  <div class="tarjeta">
+    <div class="encabezado">PIEZAS VACIADAS</div>
+    <div class="kpi">{{ res.piezas|miles }}</div>
+    <div class="nota">meta por ritmo: {{ res.meta_ritmo|miles }} moldes ({{ res.ritmo|miles }} moldes/h)</div>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <h2 class="titulo-tarjeta">1 · Turno</h2>
+  <form method="post" action="/captura/{{ r.id }}/datos" class="formulario formulario-linea">
+    <label class="campo">Team leader
+      <input type="text" name="team_leader" value="{{ r.team_leader or '' }}" maxlength="80" autocomplete="off" {% if not editable %}disabled{% endif %}>
+    </label>
+    <fieldset class="campo">
+      <legend>¿Operó la línea?</legend>
+      <div class="opciones">
+        <label><input type="radio" name="opero" value="si" {% if r.opero %}checked{% endif %} {% if not editable %}disabled{% endif %}> Sí</label>
+        <label><input type="radio" name="opero" value="no" {% if not r.opero %}checked{% endif %} {% if not editable %}disabled{% endif %}> No (no cuenta para el EGP)</label>
+      </div>
+    </fieldset>
+    {% if editable %}<div class="acciones"><button type="submit" class="boton-sec">Guardar datos</button></div>{% endif %}
+  </form>
+</section>
+
+<section class="tarjeta" id="produccion">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">2 · Producción por número de parte</h2>
+    <span class="nota">Producidos = vaciados + no vaciados · piezas = vaciados × impresiones</span>
+  </div>
+  <datalist id="partes">
+    {% for p in partes %}<option value="{{ p.codigo }}">{{ p.modelo }} · {{ p.impresiones }} imp.</option>{% endfor %}
+  </datalist>
+  <div class="desplazable">
+    <div class="rejilla-prod">
+      <div class="fila-prod encabezado-prod">
+        <span>No. de parte</span><span>Modelo</span><span class="num">Imp.</span><span class="num">Programados</span><span class="num">Vaciados</span><span class="num">No vaciados</span><span class="num">Desecho corazón</span><span class="num">Producidos</span><span class="num">Piezas</span><span class="num">Efic.</span><span></span>
+      </div>
+
+      {% for f in res.filas %}
+      {% set v = valores if error_fila == f.id else {} %}
+      <form method="post" action="/captura/{{ r.id }}/partes/{{ f.id }}" class="fila-prod{% if error_fila == f.id %} fila-error{% endif %}">
+        <span class="mono">{{ f.codigo }}</span>
+        <span class="modelo">{{ f.modelo }}</span>
+        <span class="num">{{ f.impresiones }}</span>
+        <input aria-label="Programados de {{ f.codigo }}" name="moldes_programados" inputmode="numeric" value="{{ v.moldes_programados if v else (f.programados if f.programados is not none else '') }}" {% if not editable %}disabled{% endif %}>
+        <input aria-label="Vaciados de {{ f.codigo }}" name="moldes_vaciados" inputmode="numeric" value="{{ v.moldes_vaciados if v else f.vaciados }}" required {% if not editable %}disabled{% endif %}>
+        <input aria-label="No vaciados de {{ f.codigo }}" name="moldes_no_vaciados" inputmode="numeric" value="{{ v.moldes_no_vaciados if v else f.no_vaciados }}" {% if not editable %}disabled{% endif %}>
+        <input aria-label="Desecho corazón de {{ f.codigo }}" name="desecho_corazon" inputmode="numeric" value="{{ v.desecho_corazon if v else f.desecho }}" {% if not editable %}disabled{% endif %}>
+        <span class="num">{{ f.producidos|miles }}</span>
+        <span class="num">{{ f.piezas|miles }}</span>
+        <span class="num">{{ f.eficiencia|pct }}</span>
+        <span class="acciones-fila">
+          {% if editable %}
+          <button type="submit" class="boton-sec boton-chico">Guardar</button>
+          <button type="submit" class="boton-icono" formaction="/captura/{{ r.id }}/partes/{{ f.id }}/borrar" aria-label="Quitar {{ f.codigo }} del turno" title="Quitar del turno">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+          {% endif %}
+        </span>
+      </form>
+      {% endfor %}
+
+      {% if res.filas %}
+      <div class="fila-prod fila-total">
+        <span>Total</span><span></span><span></span>
+        <span class="num">{{ res.programados|miles }}</span><span class="num">{{ res.vaciados|miles }}</span><span class="num">{{ res.no_vaciados|miles }}</span><span class="num">{{ res.desecho|miles }}</span>
+        <span class="num">{{ res.producidos|miles }}</span><span class="num">{{ res.piezas|miles }}</span><span class="num">{{ res.eficiencia|pct }}</span><span></span>
+      </div>
+      {% endif %}
+
+      {% if editable %}
+      {% set v = valores if error and error_fila is none else {} %}
+      <form method="post" action="/captura/{{ r.id }}/partes" class="fila-prod fila-alta{% if v %} fila-error{% endif %}">
+        <input aria-label="Número de parte" name="codigo" list="partes" value="{{ v.codigo or '' }}" placeholder="Código" autocomplete="off" class="mono">
+        <span class="nota">Escribe o elige del catálogo</span>
+        <span></span>
+        <input aria-label="Programados" name="moldes_programados" inputmode="numeric" value="{{ v.moldes_programados or '' }}" placeholder="0">
+        <input aria-label="Vaciados" name="moldes_vaciados" inputmode="numeric" value="{{ v.moldes_vaciados or '' }}" placeholder="0">
+        <input aria-label="No vaciados" name="moldes_no_vaciados" inputmode="numeric" value="{{ v.moldes_no_vaciados or '' }}" placeholder="0">
+        <input aria-label="Desecho corazón" name="desecho_corazon" inputmode="numeric" value="{{ v.desecho_corazon or '' }}" placeholder="0">
+        <span></span><span></span><span></span>
+        <span class="acciones-fila"><button type="submit" class="boton boton-chico">+ Agregar</button></span>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% if not res.filas %}<p class="nota">Agrega cada número de parte que corrió en el turno.</p>{% endif %}
+</section>
+
+<section class="tarjeta">
+  <h2 class="titulo-tarjeta">3 · Paros del turno</h2>
+  <p class="nota">La captura de paros (con hora y acumulados) llega en la Entrega 2b.</p>
+</section>
+{% endblock %}

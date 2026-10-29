@@ -1,0 +1,14 @@
+{# Componentes reutilizables. Uso:  {% from "_componentes.html" import semaforo %} #}
+
+{% macro semaforo(estado, texto) -%}
+{%- set clase = {"verde": "chip-verde", "ambar": "chip-ambar", "rojo": "chip-rojo"}.get(estado, "chip-neutro") -%}
+<span class="chip {{ clase }}"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><rect width="34" height="14" rx="7" fill="#000000"/>
+{%- if estado == "rojo" %}<circle cx="8" cy="7" r="5.5" fill="#d03b3b" fill-opacity="0.35"/><circle cx="8" cy="7" r="4" fill="#d03b3b"/>{% else %}<circle cx="8" cy="7" r="4" fill="#3b4148"/>{% endif -%}
+{%- if estado == "ambar" %}<circle cx="17" cy="7" r="5.5" fill="#fab219" fill-opacity="0.35"/><circle cx="17" cy="7" r="4" fill="#fab219"/>{% else %}<circle cx="17" cy="7" r="4" fill="#3b4148"/>{% endif -%}
+{%- if estado == "verde" %}<circle cx="26" cy="7" r="5.5" fill="#0ca30c" fill-opacity="0.35"/><circle cx="26" cy="7" r="4" fill="#0ca30c"/>{% else %}<circle cx="26" cy="7" r="4" fill="#3b4148"/>{% endif -%}
+</svg>{{ texto }}</span>
+{%- endmacro %}
+
+{% macro aviso_error(error) -%}
+{% if error %}<div class="aviso-error" role="alert">{{ error }}</div>{% endif %}
+{%- endmacro %}

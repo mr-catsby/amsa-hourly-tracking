@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 48 pruebas
+python -m pytest                      # 81 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -51,10 +51,15 @@ amsa_ht/
 │  └─ migraciones/    Alembic
 ├─ servicios/
 │  ├─ parametros.py   parámetros con vigencia, validación y bitácora
-│  └─ catalogos.py    lectura del REPORTE-PRODUCCION y carga de catálogos
+│  ├─ catalogos.py    lectura del REPORTE-PRODUCCION y carga de catálogos
+│  └─ captura.py      abrir turno y producción por número de parte
+├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo
 ├─ scripts/           cargar_catalogos, generar_tokens
 ├─ diseno/tokens.json copia del sistema de diseño (colores, tipografía, espaciado)
-├─ web/plantillas/    Jinja2
+├─ web/
+│  ├─ plantillas.py   motor de plantillas y filtros (miles, %, fechas)
+│  ├─ rutas/          inicio, captura
+│  └─ plantillas/     Jinja2 (_componentes.html: chip de semáforo)
 └─ static/            css (fuentes, tokens, app), fuentes woff2, imágenes
 tests/                pytest
 ```
@@ -68,7 +73,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 1a: esqueleto, ventana de escritorio, barra superior y protección contra base en red.
 - [x] Entrega 1b: 14 tablas, migración inicial, base creada al arrancar, turnos y parámetros vigentes.
 - [x] Entrega 1c: catálogos desde el Excel (9 áreas, 9 subáreas, 96 causas, 91 números de parte), migración 0002, tokens del sistema de diseño y fuentes empaquetadas.
-- [ ] Fase 1: captura del turno y hora × hora con paros (pantallas reales sobre la base).
+- [x] Entrega 2a: pantalla Captura: abrir el turno (sin duplicar), moldes programados, vaciados y no vaciados por número de parte, totales y semáforo de cumplimiento.
+- [ ] Entrega 2b: paros del turno (con hora y acumulados).
 
 ## Fuentes
 

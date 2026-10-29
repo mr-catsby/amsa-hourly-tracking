@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Captura{% endblock %}
+{% block contenido %}
+<div>
+  <h1 class="titulo-pantalla">Captura del turno</h1>
+  <p class="subtitulo">Elige la fecha de producción y el turno. Si el turno ya existe, se abre el mismo: nunca se duplica.</p>
+</div>
+
+<div class="dos-columnas">
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">Abrir turno</h2>
+    {{ aviso_error(error) }}
+    <form method="post" action="/captura/abrir" class="formulario">
+      <label class="campo">Fecha de producción
+        <input type="date" name="fecha" value="{{ valores.fecha }}" max="{{ hoy }}" required>
+      </label>
+      <label class="campo">Turno
+        <select name="turno_id">
+          {% for t in turnos %}
+            <option value="{{ t.id }}" {% if valores.turno_id == t.id|string %}selected{% endif %}>{{ t.nombre }} · {{ t.hora_inicio.strftime('%H:%M') }}–{{ t.hora_fin.strftime('%H:%M') }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="campo">Team leader
+        <input type="text" name="team_leader" value="{{ valores.team_leader }}" maxlength="80" autocomplete="off" placeholder="Nombre">
+      </label>
+      <div class="acciones"><button type="submit" class="boton">Abrir turno</button></div>
+    </form>
+    <p class="nota">El 3° turno pertenece al día en que empieza: el de viernes 21:30 a sábado 06:00 se captura con fecha del viernes.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">Turnos recientes</h2>
+    {% if recientes %}
+    <div class="desplazable">
+      <table class="tabla tabla-completa">
+        <thead><tr><th>Fecha</th><th>Turno</th><th>Team leader</th><th>Estado</th><th class="num">Vaciados</th><th></th></tr></thead>
+        <tbody>
+        {% for r, vaciados in recientes %}
+          <tr>
+            <td>{{ r.fecha_produccion|fecha_corta }}</td>
+            <td><strong>{{ r.turno.nombre }}</strong></td>
+            <td>{{ r.team_leader or "—" }}</td>
+            <td>{{ "Cerrado" if r.estado == "cerrado" else "Borrador" }}</td>
+            <td class="num">{{ vaciados|miles }}</td>
+            <td class="num"><a href="/captura/{{ r.id }}">Abrir</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="nota">Todavía no hay turnos capturados.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
