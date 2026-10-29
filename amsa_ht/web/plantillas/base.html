@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{{ app_nombre }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', path='css/fuentes.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', path='css/tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body>
+<header class="barra">
+  <div class="marca">
+    <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3c-4.5 5.6-8 10.4-8 14a8 8 0 0 0 16 0c0-3.6-3.5-8.4-8-14z" fill="#e8590c"/><rect x="6" y="26" width="52" height="34" rx="6" fill="#000000"/><rect x="29" y="26" width="6" height="14" fill="#e8590c"/><circle cx="32" cy="45" r="7" fill="#e8590c"/></svg>
+    <span class="marca-nombre">{{ app_sigla }}</span>
+    <span class="marca-descriptor">{{ app_descriptor }}</span>
+  </div>
+  <nav aria-label="Secciones" class="nav">
+    {% for clave, nombre, ruta in secciones %}
+      {% if clave == activa %}
+        <a href="{{ ruta }}" aria-current="page" class="nav-item activa">{{ nombre }}</a>
+      {% elif ruta %}
+        <a href="{{ ruta }}" class="nav-item">{{ nombre }}</a>
+      {% else %}
+        <span class="nav-item pronto" title="Próximamente">{{ nombre }}</span>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  <div class="barra-estado">Moldeo DISA · v{{ version }}</div>
+  <img class="logo-dana" src="{{ url_for('static', path='img/dana-logo.png') }}" alt="DANA">
+</header>
+<main class="contenido">
+{% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

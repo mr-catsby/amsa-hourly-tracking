@@ -1,0 +1,42 @@
+/* AMSA – Hourly Tracking · componentes. Colores, tipografía y espaciado vienen de tokens.css. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 20px; }
+a { color: var(--cian); } a:hover { color: var(--cian-hover); }
+:focus-visible { outline: 2px solid var(--cian); outline-offset: 1px; }
+
+.barra { background: var(--surface); border-top: 4px solid var(--dana-cian); border-bottom: 1px solid var(--hairline);
+  padding: 10px var(--space-8); display: flex; flex-wrap: wrap; align-items: center; gap: 12px var(--space-8); }
+.marca { display: flex; align-items: baseline; gap: var(--space-2); }
+.marca svg { align-self: center; }
+.marca-nombre { font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: 0.02em; }
+.marca-descriptor { font-family: var(--font-display); font-weight: 600; font-size: 18px; color: var(--ink-2); }
+.nav { display: flex; flex-wrap: wrap; gap: var(--space-1); flex-grow: 1; }
+.nav-item { color: var(--ink-2); text-decoration: none; padding: 8px 14px; border-bottom: 3px solid transparent; }
+.nav-item.activa { color: var(--ink); font-weight: 600; border-bottom-color: var(--cian); }
+.nav-item.pronto { color: var(--muted); cursor: default; }
+.barra-estado { font-size: 12px; color: var(--muted); }
+.logo-dana { height: 28px; width: auto; display: block; }
+
+.contenido { max-width: 1376px; margin: 0 auto; padding: var(--space-6) var(--space-8) 48px; display: flex; flex-direction: column; gap: var(--space-4); }
+.titulo-pantalla { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 34px; line-height: 38px; }
+.subtitulo { margin: 0; color: var(--muted); max-width: 820px; }
+.titulo-tarjeta { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); }
+.tarjeta { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-lg); padding: var(--space-4);
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.encabezado { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+.kpis { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.kpi { font-family: var(--font-display); font-weight: 600; font-size: 36px; line-height: 40px; font-variant-numeric: tabular-nums; }
+.unidad { font-size: 18px; color: var(--ink-2); }
+.codigo, .mono { font-family: var(--font-mono); font-size: 13px; }
+.codigo { word-break: break-all; }
+.nota { font-size: 12px; color: var(--muted); margin: 0; }
+.tabla { width: 100%; max-width: 720px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabla th { background: var(--sunken); text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 8px 10px; }
+.tabla td { padding: 7px 10px; border-bottom: 1px solid var(--hairline); }
+.tabla .num { text-align: right; }
+.chip { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--space-2); padding: 3px 10px 3px 4px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip-verde { background: var(--ok-tint); border: 1px solid var(--ok-line); color: var(--ok-text); }
+.chip-ambar { background: var(--warning-tint); border: 1px solid var(--warning-line); color: var(--warning-text); }
+.categoria { font-size: 12px; color: var(--ink-2); }

@@ -1,0 +1,110 @@
+/* AMSA – Hourly Tracking · generado desde diseno/tokens.json (versión 2). No editar a mano: corre  python -m amsa_ht.scripts.generar_tokens */
+
+:root {
+  --bg: #f4f7f9;
+  --surface: #ffffff;
+  --sunken: #ebf0f3;
+  --ink: #0a0c0e;
+  --ink-2: #3d4750;
+  --muted: #56626c;
+  --hairline: #dce3e8;
+  --control-border: #7a8691;
+  --dana-cian: #00dbf0;
+  --on-dana-cian: #000000;
+  --dana-negro: #000000;
+  --on-dana-negro: #ffffff;
+  --cian: #006b80;
+  --cian-hover: #00525f;
+  --on-cian: #ffffff;
+  --cian-tint: #e2f8fb;
+  --colada: #e8590c;
+  --turno-1: #1baf7a;
+  --turno-2: #2a78d6;
+  --turno-3: #e87ba4;
+  --serie: #33414d;
+  --programado: #b4bec6;
+  --seq-1: #ece9fb;
+  --seq-2: #c9c2f4;
+  --seq-3: #9d91e8;
+  --seq-4: #6250d6;
+  --seq-5: #3a2b94;
+  --ok: #0ca30c;
+  --ok-text: #006300;
+  --warning: #fab219;
+  --warning-text: #8a5a00;
+  --critical: #d03b3b;
+  --critical-text: #b42828;
+  --ok-tint: #e7f6e7;
+  --ok-line: #9fd59f;
+  --warning-tint: #fff4d6;
+  --warning-line: #f2cd6b;
+  --critical-tint: #fde9e9;
+  --critical-line: #efaaaa;
+  --semaforo-caja: #000000;
+  --semaforo-apagado: #3b4148;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+}
+
+:root[data-tema="dark"] {
+  --bg: #0e1215;
+  --surface: #171c20;
+  --sunken: #20262b;
+  --ink: #eef2f4;
+  --ink-2: #b9c3cb;
+  --muted: #8e9aa4;
+  --hairline: #2a3238;
+  --control-border: #6b7782;
+  --dana-cian: #00dbf0;
+  --on-dana-cian: #000000;
+  --dana-negro: #000000;
+  --on-dana-negro: #ffffff;
+  --cian: #33e1f2;
+  --cian-hover: #7aeaf6;
+  --on-cian: #000000;
+  --cian-tint: #0f3238;
+  --colada: #ff7a2e;
+  --turno-1: #199e70;
+  --turno-2: #3987e5;
+  --turno-3: #d55181;
+  --serie: #aeb8c4;
+  --programado: #4a545c;
+  --seq-1: #2a2550;
+  --seq-2: #3d3478;
+  --seq-3: #5a4cb0;
+  --seq-4: #7a6ce0;
+  --seq-5: #a99ff0;
+  --ok: #0ca30c;
+  --ok-text: #3cc43c;
+  --warning: #fab219;
+  --warning-text: #fab219;
+  --critical: #d03b3b;
+  --critical-text: #f07070;
+  --ok-tint: #0f2a12;
+  --ok-line: #1f5a24;
+  --warning-tint: #33270a;
+  --warning-line: #6b5212;
+  --critical-tint: #3a1414;
+  --critical-line: #7a2a2a;
+  --semaforo-caja: #000000;
+  --semaforo-apagado: #3b4148;
+}
+
+/* Estilos de texto */
+.t-kpi-hero { font-family: var(--font-display); font-size: 56px; line-height: 56px; font-weight: 600; }
+.t-kpi { font-family: var(--font-display); font-size: 36px; line-height: 40px; font-weight: 600; }
+.t-titulo-pantalla { font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: 0.01em; }
+.t-titulo-tarjeta { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 600; }
+.t-encabezado { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; }
+.t-cuerpo { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.t-etiqueta { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }
+.t-codigo { font-family: var(--font-mono); font-size: 13px; line-height: 18px; font-weight: 500; }
