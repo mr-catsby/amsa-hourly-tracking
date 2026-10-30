@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Hora × hora{% endblock %}
+{% block contenido %}
+<div>
+  <h1 class="titulo-pantalla">Hora × hora</h1>
+  <p class="subtitulo">Moldes de cada hora contra la meta del ritmo, los paros que cayeron en ella y el tiempo muerto que falta explicar. Elige un turno ya abierto en Captura.</p>
+</div>
+
+<div class="dos-columnas">
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">Buscar turno</h2>
+    {{ aviso_error(error) }}
+    <form method="get" action="/horaxhora" class="formulario">
+      <label class="campo">Fecha de producción
+        <input type="date" name="fecha" value="{{ valores.fecha }}" max="{{ hoy }}" required>
+      </label>
+      <label class="campo">Turno
+        <select name="turno_id">
+          {% for t in turnos %}
+            <option value="{{ t.id }}" {% if valores.turno_id == t.id|string %}selected{% endif %}>{{ t.nombre }} · {{ t.hora_inicio.strftime('%H:%M') }}–{{ t.hora_fin.strftime('%H:%M') }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="acciones"><button type="submit" class="boton">Ver hora × hora</button></div>
+    </form>
+    <p class="nota">¿El turno no existe todavía? <a href="/captura">Ábrelo en Captura</a>.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">Turnos recientes</h2>
+    {% if recientes %}
+    <div class="desplazable">
+      <table class="tabla tabla-completa">
+        <thead><tr><th>Fecha</th><th>Turno</th><th>Team leader</th><th class="num">Vaciados</th><th></th></tr></thead>
+        <tbody>
+        {% for r, vaciados in recientes %}
+          <tr>
+            <td>{{ r.fecha_produccion|fecha_corta }}</td>
+            <td><strong>{{ r.turno.nombre }}</strong></td>
+            <td>{{ r.team_leader or "—" }}</td>
+            <td class="num">{{ vaciados|miles }}</td>
+            <td class="num"><a href="/horaxhora/{{ r.id }}">Hora × hora</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="nota">Todavía no hay turnos capturados.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

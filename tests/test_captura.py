@@ -96,6 +96,7 @@ def test_resumen_como_el_reporte(con_partes, registro):
     assert round(res.eficiencia, 2) == 98.64                        # ponderado por moldes
     assert round(res.cumplimiento, 1) == 65.2 and res.estado_cumplimiento == "rojo"
     assert res.meta_ritmo == 1560
+    assert res.paro_equipo_min == 4                                  # 14 no vaciados × 18.5 s = 4.3 min
 
 
 def test_acepta_codigo_con_modelo_del_catalogo(con_partes, registro):

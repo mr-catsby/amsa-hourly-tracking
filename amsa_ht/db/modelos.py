@@ -156,6 +156,9 @@ class RegistroTurno(Base):
     team_leader: Mapped[str | None] = mapped_column(String(80))
     horas_disponibles: Mapped[float] = mapped_column(Float)  # copia del turno al capturar
     horas_extra: Mapped[float | None] = mapped_column(Float)  # en blanco por ahora
+    # Ritmo al que corrió la DISA en este turno (moldes/h). Vacío = el de Configuración.
+    # Mueve la meta por hora, el tiempo de ciclo y el T. muerto x operación.
+    ritmo_moldes_h: Mapped[int | None] = mapped_column(Integer)
     opero: Mapped[bool] = mapped_column(default=True)
     estado: Mapped[str] = mapped_column(String(10), default="borrador")
     creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))

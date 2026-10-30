@@ -2,7 +2,10 @@
 
 - Con hora: inicio y fin dentro del turno; los minutos se calculan.
 - Acumulado: solo minutos. Entra completo al total del turno y queda "por
-  asignar" hasta que el supervisor lo reparte por hora (Entrega 2c).
+  asignar" hasta que el supervisor lo reparte por hora en Hora × hora.
+
+Las causas del área por equipo ("Moldes no vaciados") no se capturan como paro:
+ese tiempo se calcula con los moldes no vaciados × ciclo, para no contarlo dos veces.
 
 El 3° turno cruza la medianoche: una hora menor que su inicio (p. ej. 02:15)
 pertenece al día siguiente, pero el paro sigue contando en la fecha del turno.
@@ -18,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from amsa_ht.db.modelos import AreaParo, CausaParo, EventoParo, RegistroTurno, SubareaParo
+from amsa_ht.dominio import horas as dh
 from amsa_ht.servicios.captura import CapturaInvalida
 
 CATEGORIA_TEXTO = {"no_planificado": "No planificado", "por_equipo": "Por equipo", "planificado": "Planificado"}
@@ -76,6 +80,9 @@ def _causa(sesion: Session, texto: str) -> CausaParo:
         causa = None
     if causa is None or not causa.activa:
         raise CapturaInvalida("Elige la causa del paro.")
+    if causa.area.categoria == "por_equipo":
+        raise CapturaInvalida(f"«{causa.nombre}» no se captura como paro: su tiempo se calcula con los moldes "
+                              "no vaciados × ciclo. Elige otra causa.")
     return causa
 
 
@@ -142,6 +149,25 @@ def _validar_contra_otros(registro: RegistroTurno, paro: _Paro, excluir_id: int 
     total = sum(e.minutos for e in otros) + paro.minutos
     if total > turno_min:
         raise CapturaInvalida(f"Los paros sumarían {total} min y el turno solo tiene {turno_min} min.")
+    if paro.modo == "con_hora":
+        _validar_horas(registro, paro, otros)
+
+
+def _validar_horas(registro: RegistroTurno, paro: _Paro, otros: list[EventoParo]) -> None:
+    """Un paro con hora no cabe en una hora que ya llenaron los acumulados asignados."""
+    for i_ini, i_fin in dh.cortar(*ventana(registro)):
+        nuevo = dh.traslape(paro.inicio, paro.fin, i_ini, i_fin)
+        if not nuevo:
+            continue
+        con_hora = sum(dh.traslape(e.inicio, e.fin, i_ini, i_fin) for e in otros if e.modo == "con_hora")
+        asignados = sum(a.minutos for e in otros for a in e.asignaciones if a.intervalo_inicio == i_ini)
+        capacidad = dh.minutos(i_ini, i_fin)
+        if con_hora + asignados + nuevo > capacidad:
+            raise CapturaInvalida(
+                f"En {_fmt(i_ini)}–{_fmt(i_fin)} ya hay {asignados} min de acumulados asignados; con este paro "
+                f"esa hora sumaría {con_hora + asignados + nuevo} min de {capacidad}. "
+                "Devuelve parte del acumulado en Hora × hora."
+            )
 
 
 def _editable(registro: RegistroTurno) -> None:
@@ -270,7 +296,7 @@ def opciones_causas(sesion: Session) -> list[GrupoCausas]:
         select(CausaParo.id, CausaParo.nombre, AreaParo.nombre, SubareaParo.nombre)
         .join(AreaParo, CausaParo.area_id == AreaParo.id)
         .outerjoin(SubareaParo, CausaParo.subarea_id == SubareaParo.id)
-        .where(CausaParo.activa)
+        .where(CausaParo.activa, AreaParo.categoria != "por_equipo")
         .order_by(AreaParo.orden, CausaParo.id)
     ).all()
     grupos: list[GrupoCausas] = []

@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from amsa_ht.db.modelos import Linea, NumeroParte, ProduccionParte, RegistroTurno, Turno
+from amsa_ht.dominio import horas as dh
 from amsa_ht.dominio import produccion as prod
 from amsa_ht.servicios import parametros
 
@@ -242,12 +243,21 @@ class Resumen:
     objetivo_cumplimiento: float = 0
     meta_ritmo: int = 0
     ritmo: float = 0
+    paro_equipo_min: int = 0  # no vaciados × ciclo: el paro por equipo se calcula, no se captura
+
+
+def ritmo_del_turno(sesion: Session, registro: RegistroTurno) -> int:
+    """El ritmo que el supervisor fijó en Hora × hora o, si no lo tocó, el de Configuración."""
+    if registro.ritmo_moldes_h:
+        return registro.ritmo_moldes_h
+    return int(parametros.valor_vigente(sesion, "ritmo_moldes_h", registro.fecha_produccion))
 
 
 def resumen(sesion: Session, registro: RegistroTurno) -> Resumen:
     p = parametros.vigentes(sesion, registro.fecha_produccion)
-    r = Resumen(ritmo=p["ritmo_moldes_h"], objetivo_cumplimiento=p["obj_cumplimiento"],
-                meta_ritmo=parametros.meta_moldes(p["ritmo_moldes_h"], registro.horas_disponibles))
+    ritmo = ritmo_del_turno(sesion, registro)
+    r = Resumen(ritmo=ritmo, objetivo_cumplimiento=p["obj_cumplimiento"],
+                meta_ritmo=parametros.meta_moldes(ritmo, registro.horas_disponibles))
     for f in sorted(registro.produccion, key=lambda x: x.id):
         np_ = f.numero_parte
         r.filas.append(FilaResumen(
@@ -265,6 +275,7 @@ def resumen(sesion: Session, registro: RegistroTurno) -> Resumen:
         r.producidos += f.producidos
         r.piezas += f.piezas
     r.eficiencia = prod.eficiencia_moldeo(r.vaciados, r.no_vaciados)
+    r.paro_equipo_min = dh.redondear(dh.minutos_de_moldes(r.no_vaciados, ritmo))
     r.cumplimiento = prod.cumplimiento(r.vaciados, r.programados)
     r.estado_cumplimiento = prod.estado_semaforo(r.cumplimiento, p["obj_cumplimiento"], p["banda_ambar_pts"])
     return r

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_componentes.html" import semaforo, aviso_error %}
+{% from "_componentes.html" import semaforo, aviso_error, select_causa %}
 {% block titulo %}{{ app_nombre }} · {{ r.turno.nombre }} turno {{ r.fecha_produccion|fecha_corta }}{% endblock %}
 {% block contenido %}
 <div class="encabezado-pantalla">
@@ -8,7 +8,10 @@
     <h1 class="titulo-pantalla">Captura · {{ r.turno.nombre }} turno, {{ r.fecha_produccion|fecha_corta }}</h1>
     <p class="subtitulo">{{ r.turno.hora_inicio.strftime('%H:%M') }}–{{ r.turno.hora_fin.strftime('%H:%M') }} · {{ '%.1f'|format(r.horas_disponibles) }} h disponibles · línea {{ r.linea.nombre }}</p>
   </div>
-  {% if editable %}{{ semaforo(None, "Borrador") }}{% else %}{{ semaforo("verde", "Cerrado") }}{% endif %}
+  <div class="acciones-encabezado">
+    <a href="/horaxhora/{{ r.id }}" class="boton-sec">Hora × hora →</a>
+    {% if editable %}{{ semaforo(None, "Borrador") }}{% else %}{{ semaforo("verde", "Cerrado") }}{% endif %}
+  </div>
 </div>
 
 {{ aviso_error(error) }}
@@ -41,7 +44,7 @@
   <div class="tarjeta">
     <div class="encabezado">PARO NO PLANIFICADO</div>
     <div class="kpi">{{ rp.por_categoria.no_planificado|miles }} <span class="unidad">min</span></div>
-    <div class="nota">planificado {{ rp.por_categoria.planificado|miles }} min · por equipo {{ rp.por_categoria.por_equipo|miles }} min</div>
+    <div class="nota">planificado {{ rp.por_categoria.planificado|miles }} min · por equipo {{ res.paro_equipo_min|miles }} min ({{ res.no_vaciados|miles }} no vaciados × ciclo)</div>
   </div>
 </section>
 
@@ -127,17 +130,6 @@
   {% if not res.filas %}<p class="nota">Agrega cada número de parte que corrió en el turno.</p>{% endif %}
 </section>
 
-{% macro select_causa(seleccion, etiqueta, deshabilitado) -%}
-<select name="causa_id" aria-label="{{ etiqueta }}" {% if deshabilitado %}disabled{% endif %}>
-  <option value="">Elige la causa…</option>
-  {% for g in grupos_causas %}
-  <optgroup label="{{ g.etiqueta }}">
-    {% for cid, nombre in g.causas %}<option value="{{ cid }}" {% if seleccion|string == cid|string %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
-  </optgroup>
-  {% endfor %}
-</select>
-{%- endmacro %}
-
 {% macro select_modo(seleccion, etiqueta, deshabilitado) -%}
 <select name="modo" aria-label="{{ etiqueta }}" {% if deshabilitado %}disabled{% endif %}>
   <option value="con_hora" {% if seleccion != "acumulado" %}selected{% endif %}>Con hora</option>
@@ -151,7 +143,7 @@
     <span class="nota">Turno {{ rp.ventana }} · {{ rp.minutos_turno|miles }} min · paros: {{ rp.total|miles }} min</span>
   </div>
   {% if rp.por_asignar %}
-    <div>{{ semaforo("ambar", rp.por_asignar|string ~ " min acumulados por asignar a una hora") }}</div>
+    <div class="linea-aviso">{{ semaforo("ambar", rp.por_asignar|string ~ " min acumulados por asignar a una hora") }} <a href="/horaxhora/{{ r.id }}#acumulados">Asignar en Hora × hora</a></div>
   {% endif %}
   <div class="desplazable">
     <div class="rejilla-paros">
@@ -171,7 +163,7 @@
           <span class="num"><strong>{{ e.minutos }}</strong><input type="hidden" name="minutos" value="{{ e.minutos }}"></span>
         {% endif %}
         <span class="celda-causa">
-          {{ select_causa(v.causa_id if v else e.causa_id, "Causa", not editable) }}
+          {{ select_causa(grupos_causas, v.causa_id if v else e.causa_id, "Causa", not editable) }}
           <span class="nota">{{ e.area }}{% if e.subarea %} · {{ e.subarea }}{% endif %} · {{ categorias[e.categoria] }}{% if e.por_asignar %} · <span class="texto-ambar">{{ e.por_asignar }} min por asignar</span>{% endif %}</span>
         </span>
         <input name="observaciones" aria-label="Observaciones" maxlength="300" value="{{ v.observaciones if v else e.observaciones }}" {% if not editable %}disabled{% endif %}>
@@ -189,7 +181,7 @@
       {% if rp.filas %}
       <div class="fila-paro fila-total">
         <span>Total</span><span></span><span></span><span class="num">{{ rp.total|miles }}</span>
-        <span class="nota">No planificado {{ rp.por_categoria.no_planificado }} · por equipo {{ rp.por_categoria.por_equipo }} · planificado {{ rp.por_categoria.planificado }} min</span><span></span><span></span>
+        <span class="nota">No planificado {{ rp.por_categoria.no_planificado }} · planificado {{ rp.por_categoria.planificado }} min{% if rp.por_categoria.por_equipo %} · por equipo {{ rp.por_categoria.por_equipo }} min (captura anterior){% endif %}</span><span></span><span></span>
       </div>
       {% endif %}
 
@@ -200,13 +192,13 @@
         <input name="inicio" inputmode="numeric" maxlength="5" placeholder="HH:MM" aria-label="Inicio del paro nuevo" value="{{ v.inicio or '' }}">
         <input name="fin" inputmode="numeric" maxlength="5" placeholder="HH:MM" aria-label="Fin del paro nuevo" value="{{ v.fin or '' }}">
         <input name="minutos" aria-label="Minutos (solo acumulado)" inputmode="numeric" value="{{ v.minutos or '' }}" placeholder="min" class="num">
-        <span class="celda-causa">{{ select_causa(v.causa_id, "Causa del paro nuevo", false) }}</span>
+        <span class="celda-causa">{{ select_causa(grupos_causas, v.causa_id, "Causa del paro nuevo") }}</span>
         <input name="observaciones" aria-label="Observaciones del paro nuevo" maxlength="300" value="{{ v.observaciones or '' }}" placeholder="Qué pasó">
         <span class="acciones-fila"><button type="submit" class="boton boton-chico">+ Agregar</button></span>
       </form>
       {% endif %}
     </div>
   </div>
-  <p class="nota">Con hora: escribe inicio y fin en formato de 24 h (07:22, o 0722); los minutos se calculan. Acumulado: escribe solo los minutos; entra completo al total del turno y se reparte por hora en Hora × hora.</p>
+  <p class="nota">Con hora: escribe inicio y fin en formato de 24 h (07:22, o 0722); los minutos se calculan. Acumulado: escribe solo los minutos; entra completo al total del turno y se reparte por hora en <a href="/horaxhora/{{ r.id }}#acumulados">Hora × hora</a>. Los moldes no vaciados no se capturan como paro: su tiempo se calcula con no vaciados × ciclo.</p>
 </section>
 {% endblock %}

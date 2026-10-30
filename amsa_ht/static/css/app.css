@@ -99,3 +99,55 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--cian); outl
 .celda-causa { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .texto-ambar { color: var(--warning-text); font-weight: 600; }
 .kpis-fila { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* ---------------------------------------------------------------- hora × hora */
+.acciones-encabezado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.linea-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 13px; }
+.pestanas { display: inline-flex; border: 1px solid var(--control-border); border-radius: var(--radius-md); overflow: hidden; }
+.pestana { min-width: 52px; min-height: 40px; padding: 8px 14px; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 600; color: var(--ink-2); text-decoration: none; background: var(--surface); }
+.pestana + .pestana { border-left: 1px solid var(--control-border); }
+.pestana.activa { background: var(--cian); color: var(--on-cian); }
+.pestana.vacia { color: var(--muted); background: var(--sunken); cursor: default; }
+a.pestana:hover { color: var(--cian); }
+.formulario-ritmo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--space-4); }
+.formulario-ritmo .nota { flex: 1 1 320px; }
+.con-unidad { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--ink-2); font-weight: 400; }
+.con-unidad input { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
+.lista-acumulados { display: flex; flex-direction: column; gap: var(--space-2); }
+.acumulado { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4);
+  align-items: center; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-md); }
+.acumulado-datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.acumulado-cifras { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-variant-numeric: tabular-nums; }
+.asignaciones { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.asignaciones li { display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px 4px 2px 10px; background: var(--sunken);
+  border-radius: 999px; font-size: 13px; }
+.formulario-asignar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2) 12px; align-items: flex-end; }
+.formulario-asignar .campo:first-of-type { flex: 0 1 280px; }
+.formulario-asignar .campo:nth-of-type(2) { flex: 0 0 96px; }
+.formulario-asignar input { text-align: right; }
+.en-linea { display: inline; margin: 0; }
+.boton-texto { font: inherit; font-size: 13px; font-weight: 600; color: var(--cian); background: transparent; border: 0; border-radius: var(--radius-md);
+  padding: 4px 8px; min-height: 32px; cursor: pointer; }
+.boton-texto:hover { background: var(--cian-tint); }
+.rejilla-horas { min-width: 1180px; display: flex; flex-direction: column; }
+.fila-hora { display: grid; grid-template-columns: 112px 64px 96px 72px 124px 104px 96px minmax(170px, 1fr) 148px 132px;
+  gap: var(--space-2); align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; margin: 0; }
+.fila-hora .num, .fila-hora input { text-align: right; }
+.fila-hora:target { background: var(--cian-tint); }
+a.boton-sec { display: inline-flex; align-items: center; text-decoration: none; }
+.celda-tmuerto { display: flex; align-items: center; gap: var(--space-2); }
+.chip-simple { padding-left: 10px; }
+.texto-verde { color: var(--ok-text); font-weight: 600; }
+.texto-rojo { color: var(--critical-text); font-weight: 600; }
+.texto-tenue { color: var(--muted); }
+.detalle-hora { margin: 0; padding: 6px 10px 8px 130px; border-bottom: 1px solid var(--hairline); }
+.paros-hora { list-style: none; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
+.paros-hora li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; }
+.paros-hora .mono { min-width: 92px; }
+.paro-planificado { color: var(--ink-2); }
+.form-paro-hora { display: grid; grid-template-columns: 96px 96px minmax(220px, 1.5fr) minmax(180px, 1fr) auto; gap: 6px 12px; align-items: end;
+  background: var(--cian-tint); }
+.form-paro-hora .titulo-form { grid-column: 1 / -1; font-weight: 600; font-size: 13px; }
+.form-paro-hora .nota { grid-column: 1 / -1; }
+.form-paro-hora input[name="inicio"], .form-paro-hora input[name="fin"] { text-align: center; }

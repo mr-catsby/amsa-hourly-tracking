@@ -113,6 +113,11 @@ def test_causa_obligatoria(sesion, causas, turno1):
         paros.agregar(sesion, turno1, datos)
 
 
+def test_moldes_no_vaciados_no_es_causa_de_paro(sesion, causas, turno1):
+    with pytest.raises(cap.CapturaInvalida, match="no se captura como paro: su tiempo se calcula con los moldes no vaciados"):
+        paros.agregar(sesion, turno1, _datos(causas, "acumulado", "", "", "10", "Moldes no vaciados"))
+
+
 def test_no_se_enciman(sesion, causas, turno1):
     paros.agregar(sesion, turno1, _datos(causas, "con_hora", "07:22", "07:50", "", "Hornos"))
     with pytest.raises(cap.CapturaInvalida, match="Se encima con el paro de 07:22–07:50"):
@@ -166,6 +171,7 @@ def test_turno_cerrado(sesion, causas, turno1):
 def test_opciones_agrupadas(sesion, causas):
     grupos = paros.opciones_causas(sesion)
     assert [g.etiqueta for g in grupos][:2] == ["Mantenimiento", "Manufacturas"]
+    assert "Moldes no vaciados" not in [g.etiqueta for g in grupos]   # se calcula, no se captura
     assert grupos[-1].causas == [(causas["Cambio de modelo"], "Cambio de modelo"), (causas["Pruebas ingeniería"], "Pruebas ingeniería")]
 
 

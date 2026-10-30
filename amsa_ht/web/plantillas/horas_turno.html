@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import semaforo, aviso_error, select_causa %}
+{% set texto_estado = {"verde": "En meta", "ambar": "Atención", "rojo": "Fuera de meta"} %}
+{% block titulo %}{{ app_nombre }} · Hora × hora · {{ r.turno.nombre }} turno {{ r.fecha_produccion|fecha_corta }}{% endblock %}
+{% block contenido %}
+<div class="encabezado-pantalla">
+  <div>
+    <a href="/horaxhora" class="volver">← Turnos</a>
+    <h1 class="titulo-pantalla">Hora × hora · {{ r.turno.nombre }} turno, {{ r.fecha_produccion|fecha_corta }}</h1>
+    <p class="subtitulo">{{ t.ventana }} · ritmo {{ t.ritmo }} moldes/h (ciclo {{ '%.1f'|format(t.ciclo_s) }} s) · línea {{ r.linea.nombre }}</p>
+  </div>
+  <div class="acciones-encabezado">
+    <nav class="pestanas" aria-label="Turnos del día">
+      {% for turno, rid in dia %}
+        {% if rid == r.id %}<span class="pestana activa" aria-current="page">{{ turno.nombre }}</span>
+        {% elif rid %}<a class="pestana" href="/horaxhora/{{ rid }}">{{ turno.nombre }}</a>
+        {% else %}<span class="pestana vacia" title="Ese turno no está abierto">{{ turno.nombre }}</span>{% endif %}
+      {% endfor %}
+    </nav>
+    <a href="/captura/{{ r.id }}" class="boton-sec">Captura del turno</a>
+  </div>
+</div>
+
+{{ aviso_error(error) }}
+
+<section class="kpis-fila" aria-label="Así va el turno por hora">
+  <div class="tarjeta">
+    <div class="encabezado">CUMPLIMIENTO HORA × HORA</div>
+    <div class="kpi">{{ t.cumplimiento|pct }}</div>
+    {% if t.estado %}{{ semaforo(t.estado, texto_estado[t.estado]) }}{% endif %}
+    <div class="nota">{% if t.horas_capturadas %}{{ t.moldes|miles }} de {{ t.meta_capturada|miles }} moldes producidos · {{ t.horas_capturadas }} de {{ t.filas|length }} horas capturadas{% else %}Captura los moldes de cada hora{% endif %}</div>
+  </div>
+  <div class="tarjeta">
+    <div class="encabezado">PARO NO PLANIFICADO</div>
+    <div class="kpi">{{ t.no_planificado|miles }} <span class="unidad">min</span></div>
+    <div class="nota">{% if t.peor_hora %}Peor hora {{ t.peor_hora.rango }} ({{ t.peor_hora.no_planificado }} min){% else %}Sin paros en una hora{% endif %}{% if t.por_asignar_np %} · {{ t.por_asignar_np }} min por asignar{% endif %}</div>
+  </div>
+  <div class="tarjeta">
+    <div class="encabezado">PARO PLANIFICADO</div>
+    <div class="kpi">{{ t.planificado|miles }} <span class="unidad">min</span></div>
+    <div class="nota">Cambios de modelo, pruebas, capacidad{% if t.por_asignar_p %} · {{ t.por_asignar_p }} min por asignar{% endif %}</div>
+  </div>
+  <div class="tarjeta">
+    <div class="encabezado">T. MUERTO X OPERACIÓN</div>
+    <div class="kpi">{% if t.t_muerto is none %}—{% else %}{{ t.t_muerto|miles }} <span class="unidad">min</span>{% endif %}</div>
+    {% if t.t_muerto is not none %}
+      {% if t.horas_revisar %}{{ semaforo("ambar", t.horas_revisar|string ~ (" hora por revisar" if t.horas_revisar == 1 else " horas por revisar")) }}
+      {% else %}{{ semaforo("verde", "Todo el paro registrado") }}{% endif %}
+    {% endif %}
+    <div class="nota">Tiempo sin paro que los moldes no explican, al ritmo de {{ t.ritmo }} moldes/h</div>
+  </div>
+</section>
+
+<section class="tarjeta" id="ritmo">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">Ritmo del turno</h2>
+    <span class="nota">Configuración: {{ t.ritmo_config }} moldes/h</span>
+  </div>
+  <form method="post" action="/horaxhora/{{ r.id }}/ritmo" class="formulario-ritmo">
+    <label class="campo">Ritmo de la DISA
+      <span class="con-unidad"><input name="ritmo" inputmode="numeric" maxlength="3" value="{{ valor_ritmo if valor_ritmo is not none else t.ritmo }}" {% if not editable %}disabled{% endif %}> moldes/h</span>
+    </label>
+    {% if editable %}<button type="submit" class="boton-sec">Guardar ritmo</button>{% endif %}
+    <p class="nota">Entero de 190 a 220. Ciclo = 3600 ÷ ritmo. Cambiarlo mueve la meta de cada hora, la meta del turno en Captura y el T. muerto x operación; el cambio queda en la bitácora.</p>
+  </form>
+</section>
+
+{% if t.acumulados %}
+<section class="tarjeta" id="acumulados">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">Paros acumulados · asignar a una hora</h2>
+    <span class="nota">{{ t.acumulados|sum(attribute="minutos") }} min acumulados · {{ t.por_asignar }} por asignar</span>
+  </div>
+  <p class="nota">Entran completos al total del turno. Reparte sus minutos en la hora en que ocurrieron: así cuadran el hora × hora y el T. muerto x operación.</p>
+  <div class="lista-acumulados">
+    {% for a in t.acumulados %}
+    <div class="acumulado{% if error_acum == a.evento_id %} fila-error{% endif %}">
+      <div class="acumulado-datos">
+        <strong>{{ a.causa }}</strong>
+        <span class="nota">{{ a.area }} · {{ categorias[a.categoria] }}{% if a.observaciones %} · {{ a.observaciones }}{% endif %}</span>
+      </div>
+      <div class="acumulado-cifras">
+        <span>Total <strong>{{ a.minutos }}</strong> min</span>
+        <span>Asignado <strong>{{ a.asignado }}</strong> min</span>
+        {% if a.por_asignar %}{{ semaforo("ambar", a.por_asignar|string ~ " min por asignar") }}{% else %}{{ semaforo("verde", "Asignado") }}{% endif %}
+      </div>
+      {% if a.asignaciones %}
+      <ul class="asignaciones">
+        {% for aid, rango, minutos in a.asignaciones %}
+        <li><span class="mono">{{ rango }}</span> · {{ minutos }} min
+          {% if editable %}
+          <form method="post" action="/horaxhora/{{ r.id }}/asignaciones/{{ aid }}/devolver" class="en-linea">
+            <button type="submit" class="boton-texto" aria-label="Devolver {{ minutos }} min de {{ a.causa }} a por asignar">Devolver</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if editable and a.por_asignar %}
+      {% set v = valores_acum if error_acum == a.evento_id else {} %}
+      <form method="post" action="/horaxhora/{{ r.id }}/asignar" class="formulario-asignar">
+        <input type="hidden" name="evento_id" value="{{ a.evento_id }}">
+        <label class="campo">Hora
+          <select name="hora">
+            {% for f in t.filas %}
+              <option value="{{ f.clave }}" {% if v.hora == f.clave %}selected{% endif %} {% if not f.libres %}disabled{% endif %}>{{ f.rango }} · {{ f.libres }} min libres</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="campo">Minutos
+          <input name="minutos" inputmode="numeric" maxlength="3" value="{{ v.minutos if v else a.por_asignar }}">
+        </label>
+        <button type="submit" class="boton boton-chico">Asignar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="tarjeta" id="horas">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">Hora × hora · {{ r.turno.nombre }} turno ({{ t.ventana }})</h2>
+    <span class="nota">Meta {{ t.ritmo }} moldes/h · {{ t.meta_turno|miles }} moldes en el turno</span>
+  </div>
+  {% if t.cuadra is false %}
+    <div class="linea-aviso">{{ semaforo("ambar", "La suma por hora (" ~ t.moldes|miles ~ ") no coincide con los producidos de Captura (" ~ t.producidos_captura|miles ~ ")") }}</div>
+  {% elif t.cuadra %}
+    <div class="linea-aviso">{{ semaforo("verde", "La suma por hora coincide con los producidos de Captura (" ~ t.producidos_captura|miles ~ ")") }}</div>
+  {% endif %}
+  <div class="desplazable">
+    <div class="rejilla-horas">
+      <div class="fila-hora encabezado-prod">
+        <span>Intervalo</span><span class="num">Meta</span><span class="num">Producidos</span><span class="num">Δ</span><span class="num">Acum. prod. / meta</span><span class="num">Paro no planif.</span><span class="num">Paro planif.</span><span>T. muerto x op.</span><span>Estado</span><span></span>
+      </div>
+
+      {% for f in t.filas %}
+      <div class="fila-hora" id="h{{ f.clave }}">
+        <span class="mono">{{ f.rango }}</span>
+        <span class="num">{{ f.meta|miles }}</span>
+        <input form="f-moldes" name="h{{ f.clave }}" aria-label="Moldes producidos de {{ f.rango }}" inputmode="numeric" maxlength="4"
+               value="{{ valores_moldes['h' ~ f.clave] if ('h' ~ f.clave) in valores_moldes else (f.moldes if f.moldes is not none else '') }}" placeholder="—" {% if not editable %}disabled{% endif %}>
+        <span class="num {% if f.delta is not none %}{{ 'texto-verde' if f.delta >= 0 else 'texto-rojo' }}{% endif %}">{% if f.delta is none %}—{% elif f.delta >= 0 %}+{{ f.delta|miles }}{% else %}−{{ (-f.delta)|miles }}{% endif %}</span>
+        <span class="num">{{ f.acum_real|miles }} / {{ f.acum_meta|miles }}</span>
+        <span class="num">{{ f.no_planificado ~ " min" if f.no_planificado else "0" }}</span>
+        <span class="num texto-tenue">{{ f.planificado ~ " min" if f.planificado else "0" }}</span>
+        <span class="celda-tmuerto">
+          {% if f.t_muerto is none %}<span class="texto-tenue">—</span>
+          {% else %}<span>{{ f.t_muerto }} min</span>
+            {% if f.revisar == "falta" %}<span class="chip chip-ambar chip-simple" title="Tiempo sin paro que los moldes no explican: falta registrar un paro">por registrar</span>
+            {% elif f.revisar == "sobra" %}<span class="chip chip-ambar chip-simple" title="Más moldes de los que da el ritmo en el tiempo sin paro: revisa el ritmo o los minutos de paro de esta hora">de más</span>{% endif %}
+          {% endif %}
+        </span>
+        <span>{% if f.estado %}{{ semaforo(f.estado, texto_estado[f.estado]) }}{% else %}{{ semaforo(None, "Sin captura") }}{% endif %}</span>
+        <span class="acciones-fila">
+          {% if editable and registrar != f.clave and f.libres %}<a class="boton-sec boton-chico" href="?registrar={{ f.clave }}#h{{ f.clave }}">Registrar paro</a>{% endif %}
+        </span>
+      </div>
+
+      {% if f.paros %}
+      <ul class="detalle-hora paros-hora">
+        {% for x in f.paros %}
+        <li class="{{ 'paro-planificado' if x.categoria == 'planificado' else '' }}">
+          <span class="mono">{{ x.tramo or x.rango }}</span>
+          <strong>{{ x.minutos }} min</strong>
+          <span>{{ x.causa }}</span>
+          <span class="nota">{{ x.area }} · {{ categorias[x.categoria] }}{% if x.tramo %} · parte del paro de {{ x.rango }}{% endif %}{% if x.observaciones %} · {{ x.observaciones }}{% endif %}</span>
+          {% if x.asignacion_id and editable %}
+          <form method="post" action="/horaxhora/{{ r.id }}/asignaciones/{{ x.asignacion_id }}/devolver" class="en-linea">
+            <button type="submit" class="boton-texto" aria-label="Devolver {{ x.minutos }} min de {{ x.causa }} a por asignar">Devolver</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if editable and registrar == f.clave %}
+      {% set v = valores_paro %}
+      <form method="post" action="/horaxhora/{{ r.id }}/paros" class="detalle-hora form-paro-hora">
+        <input type="hidden" name="hora" value="{{ f.clave }}">
+        <span class="titulo-form">Nuevo paro en {{ f.rango }}</span>
+        <label class="campo">Inicio <input name="inicio" inputmode="numeric" maxlength="5" placeholder="HH:MM" value="{{ v.inicio if v else f.rango[:5] }}" class="mono"></label>
+        <label class="campo">Fin <input name="fin" inputmode="numeric" maxlength="5" placeholder="HH:MM" value="{{ v.fin or '' }}" class="mono"></label>
+        <label class="campo">Causa {{ select_causa(grupos_causas, v.causa_id, "Causa del paro") }}</label>
+        <label class="campo">Observaciones <input name="observaciones" maxlength="300" value="{{ v.observaciones or '' }}" placeholder="Qué pasó"></label>
+        <span class="acciones-fila"><button type="submit" class="boton boton-chico">Guardar paro</button><a href="/horaxhora/{{ r.id }}#h{{ f.clave }}" class="boton-sec boton-chico">Cancelar</a></span>
+        <p class="nota">Formato de 24 h. Si el paro sigue después de las {{ f.rango[-5:] }}, escribe la hora real de fin: se reparte solo en las horas que toca.</p>
+      </form>
+      {% endif %}
+      {% endfor %}
+
+      <div class="fila-hora fila-total">
+        <span>Total turno</span>
+        <span class="num">{{ t.meta_turno|miles }}</span>
+        <span class="num">{{ t.moldes|miles if t.horas_capturadas else "—" }}</span>
+        {% set dt = t.moldes - t.meta_capturada %}
+        <span class="num {% if t.horas_capturadas %}{{ 'texto-verde' if dt >= 0 else 'texto-rojo' }}{% endif %}">{% if not t.horas_capturadas %}—{% elif dt >= 0 %}+{{ dt|miles }}{% else %}−{{ (-dt)|miles }}{% endif %}</span>
+        <span class="num nota">Δ contra la meta de las horas capturadas</span>
+        <span class="num">{{ t.no_planificado }} min</span>
+        <span class="num">{{ t.planificado }} min</span>
+        <span>{% if t.t_muerto is none %}—{% else %}{{ t.t_muerto }} min{% endif %}</span>
+        <span class="nota">{% if t.por_asignar %}incluye {{ t.por_asignar }} min por asignar{% else %}todo asignado{% endif %}</span>
+        <span></span>
+      </div>
+    </div>
+  </div>
+  {% if editable %}
+  <form id="f-moldes" method="post" action="/horaxhora/{{ r.id }}/moldes" class="acciones">
+    <button type="submit" class="boton">Guardar moldes</button>
+    <span class="nota">Escribe los moldes producidos de cada hora: el contador de la DISA, vaciados + no vaciados. Vacío = hora sin captura.</span>
+  </form>
+  {% endif %}
+  <p class="nota">Meta = ritmo × minutos del intervalo. Disponible = minutos del intervalo − paros. T. muerto x operación = disponible − moldes producidos × ciclo, el mismo concepto del EGP aplicado a cada hora. Desde {{ t.tolerancia }} min la hora se marca «por registrar» (falta un paro) o «de más» (más moldes o más paro de lo que da el ritmo). Los moldes no vaciados cuentan como producidos: su pérdida es el paro por equipo, que se calcula por turno (no vaciados × ciclo).</p>
+</section>
+{% endblock %}

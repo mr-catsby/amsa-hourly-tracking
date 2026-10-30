@@ -37,7 +37,7 @@ def test_la_migracion_coincide_con_los_modelos(motor):
 
 
 def test_esquema_al_dia(motor):
-    assert revision_actual(motor) == revision_esperada() == "0002"
+    assert revision_actual(motor) == revision_esperada() == "0003"
 
 
 def test_ajustes_sqlite(motor):
@@ -133,7 +133,7 @@ def test_cambio_sin_motivo_se_rechaza(sesion):
 
 
 def test_actualiza_una_base_de_la_entrega_1b(config):
-    """Una base creada con la Entrega 1b (esquema 0001) pasa a 0002 sin perder datos."""
+    """Una base creada con la Entrega 1b (esquema 0001) pasa a la última versión sin perder datos."""
     from alembic import command
 
     from amsa_ht.config import asegurar_dir_local
@@ -150,8 +150,37 @@ def test_actualiza_una_base_de_la_entrega_1b(config):
     motor.dispose()
 
     motor = preparar_base(config)
-    assert revision_actual(motor) == "0002"
+    assert revision_actual(motor) == "0003"
     with motor.connect() as conexion:
         assert conexion.execute(text("SELECT nombre FROM area_paro")).scalar() == "Calidad"
         assert "clave_excel" in {c["name"] for c in inspect(conexion).get_columns("causa_paro")}
+        assert "ritmo_moldes_h" in {c["name"] for c in inspect(conexion).get_columns("registro_turno")}
+    motor.dispose()
+
+
+def test_actualiza_una_base_de_la_entrega_2b(config):
+    """Un turno capturado con la 2b (esquema 0002) conserva sus datos y queda con el ritmo de Configuración."""
+    from alembic import command
+
+    from amsa_ht.config import asegurar_dir_local
+    from amsa_ht.db.migrar import _config_alembic
+    from amsa_ht.db.sesion import crear_motor
+
+    asegurar_dir_local(config)
+    motor = crear_motor(config.url_db)
+    cfg = _config_alembic()
+    with motor.begin() as conexion:
+        cfg.attributes["connection"] = conexion
+        command.upgrade(cfg, "0002")
+        conexion.execute(text("INSERT INTO linea (nombre, activa) VALUES ('DISA', 1)"))
+        conexion.execute(text("INSERT INTO turno (clave, nombre, hora_inicio, hora_fin, horas_disponibles, orden, activo)"
+                              " VALUES ('1', '1°', '06:00:00', '14:00:00', 8, 1, 1)"))
+        conexion.execute(text("INSERT INTO registro_turno (fecha_produccion, turno_id, linea_id, horas_disponibles, opero, estado)"
+                              " VALUES ('2026-09-01', 1, 1, 8, 1, 'borrador')"))
+    motor.dispose()
+
+    motor = preparar_base(config)
+    with motor.connect() as conexion:
+        fila = conexion.execute(text("SELECT fecha_produccion, ritmo_moldes_h FROM registro_turno")).one()
+    assert tuple(fila) == ("2026-09-01", None)
     motor.dispose()

@@ -12,3 +12,15 @@
 {% macro aviso_error(error) -%}
 {% if error %}<div class="aviso-error" role="alert">{{ error }}</div>{% endif %}
 {%- endmacro %}
+
+{# Causas activas agrupadas por área · subárea (grupos = paros.opciones_causas). #}
+{% macro select_causa(grupos, seleccion, etiqueta, deshabilitado=false) -%}
+<select name="causa_id" aria-label="{{ etiqueta }}" {% if deshabilitado %}disabled{% endif %}>
+  <option value="">Elige la causa…</option>
+  {% for g in grupos %}
+  <optgroup label="{{ g.etiqueta }}">
+    {% for cid, nombre in g.causas %}<option value="{{ cid }}" {% if seleccion|string == cid|string %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+  </optgroup>
+  {% endfor %}
+</select>
+{%- endmacro %}

@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 107 pruebas
+python -m pytest                      # 143 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -44,7 +44,7 @@ amsa_ht/
 ├─ main.py            app web (FastAPI): rutas y plantillas
 ├─ escritorio.py      ventana de escritorio (pywebview) sobre 127.0.0.1
 ├─ db/
-│  ├─ modelos.py      14 tablas
+│  ├─ modelos.py      14 tablas (registro_turno guarda el ritmo del turno)
 │  ├─ sesion.py       motor SQLite (llaves foráneas, WAL)
 │  ├─ migrar.py       aplica migraciones al arrancar
 │  ├─ semilla.py      turnos, línea y parámetros iniciales
@@ -53,14 +53,15 @@ amsa_ht/
 │  ├─ parametros.py   parámetros con vigencia, validación y bitácora
 │  ├─ catalogos.py    lectura del REPORTE-PRODUCCION y carga de catálogos
 │  ├─ captura.py      abrir turno y producción por número de parte
-│  └─ paros.py        paros con hora y acumulados, ventana del turno, traslapes
-├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo
+│  ├─ paros.py        paros con hora y acumulados, ventana del turno, traslapes
+│  └─ horas.py        hora × hora: moldes por hora, acumulados asignados, ritmo del turno
+├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo, intervalos y T. muerto x op.
 ├─ scripts/           cargar_catalogos, generar_tokens
 ├─ diseno/tokens.json copia del sistema de diseño (colores, tipografía, espaciado)
 ├─ web/
 │  ├─ plantillas.py   motor de plantillas y filtros (miles, %, fechas)
-│  ├─ rutas/          inicio, captura
-│  └─ plantillas/     Jinja2 (_componentes.html: chip de semáforo)
+│  ├─ rutas/          inicio, captura, horas
+│  └─ plantillas/     Jinja2 (_componentes.html: semáforo, aviso de error, selector de causa)
 └─ static/            css (fuentes, tokens, app), fuentes woff2, imágenes
 tests/                pytest
 ```
@@ -76,7 +77,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 1c: catálogos desde el Excel (9 áreas, 9 subáreas, 96 causas, 91 números de parte), migración 0002, tokens del sistema de diseño y fuentes empaquetadas.
 - [x] Entrega 2a: pantalla Captura: abrir el turno (sin duplicar), moldes programados, vaciados y no vaciados por número de parte, totales y semáforo de cumplimiento.
 - [x] Entrega 2b: paros del turno con hora (24 h, el 3° cruza la medianoche) o acumulados, causa del catálogo, validación de traslapes y de tiempo del turno, totales por categoría.
-- [ ] Entrega 2c: pantalla Hora × hora.
+- [x] Entrega 2c: pantalla Hora × hora: moldes producidos por hora (contador de la DISA) contra la meta del ritmo, paros repartidos por hora, asignación de acumulados, T. muerto x operación y ritmo del turno (190–220, migración 0003). Los moldes no vaciados ya no son causa de paro: el paro por equipo se calcula (no vaciados × ciclo).
+- [ ] Entrega 2d: cierre de turno, usuarios locales y corrección de programados por Calidad y Admin.
 
 ## Fuentes
 
