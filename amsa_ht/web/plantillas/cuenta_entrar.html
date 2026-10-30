@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Entrar{% endblock %}
+{% block contenido %}
+<section class="tarjeta tarjeta-cuenta">
+  <h1 class="titulo-pantalla">Entrar</h1>
+  <p class="subtitulo">Usa tu usuario de {{ app_sigla }}. Lo que captures queda a tu nombre.</p>
+  {{ aviso_error(error) }}
+  <form method="post" action="/entrar" class="formulario-cuenta">
+    <input type="hidden" name="siguiente" value="{{ siguiente }}">
+    <label class="campo">Usuario
+      <input name="usuario" value="{{ usuario }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    </label>
+    <label class="campo">Contraseña
+      <input type="password" name="contrasena" autocomplete="current-password" required>
+    </label>
+    <button type="submit" class="boton">Entrar</button>
+  </form>
+  <p class="nota">¿Olvidaste tu contraseña? Pide al administrador que te dé una temporal.</p>
+</section>
+{% endblock %}

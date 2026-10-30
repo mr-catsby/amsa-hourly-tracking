@@ -11,6 +11,7 @@ from amsa_ht.servicios import captura as cap
 from amsa_ht.servicios import horas
 from amsa_ht.servicios import paros
 from amsa_ht.web.plantillas import render
+from amsa_ht.web.sesion import usuario_id
 
 router = APIRouter(prefix="/horaxhora")
 
@@ -100,7 +101,7 @@ async def ritmo(request: Request, registro_id: int):
     form = await _formulario(request)
     with request.app.state.fabrica() as sesion:
         try:
-            horas.fijar_ritmo(sesion, _cargar(sesion, registro_id), form.get("ritmo", ""))
+            horas.fijar_ritmo(sesion, _cargar(sesion, registro_id), form.get("ritmo", ""), usuario_id(request))
         except cap.CapturaInvalida as e:
             return _pantalla(request, sesion, registro_id, error=str(e), valor_ritmo=form.get("ritmo", ""),
                              status_code=400)
@@ -154,7 +155,7 @@ async def registrar_paro(request: Request, registro_id: int):
     hora = form.get("hora", "")
     with request.app.state.fabrica() as sesion:
         try:
-            paros.agregar(sesion, _cargar(sesion, registro_id), form)
+            paros.agregar(sesion, _cargar(sesion, registro_id), form, usuario_id=usuario_id(request))
         except cap.CapturaInvalida as e:
             return _pantalla(request, sesion, registro_id, error=str(e), registrar=hora, valores_paro=form,
                              status_code=400)

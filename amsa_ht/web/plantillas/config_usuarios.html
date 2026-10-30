@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error, semaforo %}
+{% block titulo %}{{ app_nombre }} · Usuarios{% endblock %}
+{% block contenido %}
+<div>
+  <h1 class="titulo-pantalla">Configuración · Usuarios</h1>
+  <p class="subtitulo">Cuentas locales de esta PC. Quien entra con su usuario queda registrado en lo que captura, cierra o corrige.</p>
+</div>
+
+{{ aviso_error(error) }}
+
+<section class="tarjeta">
+  <h2 class="titulo-tarjeta">Nuevo usuario</h2>
+  <form method="post" action="/configuracion/usuarios" class="formulario formulario-usuario{% if valores %} fila-error{% endif %}">
+    <label class="campo">Nombre <input name="nombre" maxlength="80" value="{{ valores.nombre or '' }}" required></label>
+    <label class="campo">Usuario <input name="usuario" maxlength="40" value="{{ valores.usuario or '' }}" autocapitalize="none" spellcheck="false" placeholder="p. ej. j.hernandez" required></label>
+    <label class="campo">Rol
+      <select name="rol">
+        {% for rol in roles %}<option value="{{ rol }}" {% if (valores.rol or 'supervisor') == rol %}selected{% endif %}>{{ rol_texto[rol] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Contraseña temporal <input type="password" name="contrasena" autocomplete="new-password" required></label>
+    <div class="acciones"><button type="submit" class="boton">+ Crear usuario</button></div>
+  </form>
+  <p class="nota">La persona cambia la contraseña temporal la primera vez que entra. Supervisor captura su turno; Calidad además corrige moldes programados con motivo; Administrador maneja usuarios y Configuración.</p>
+</section>
+
+<section class="tarjeta">
+  <h2 class="titulo-tarjeta">Usuarios ({{ lista|length }})</h2>
+  <div class="desplazable">
+    <div class="rejilla-usuarios">
+      <div class="fila-usuario encabezado-prod">
+        <span>Usuario</span><span>Nombre</span><span>Rol</span><span>Activo</span><span>Último acceso</span><span></span><span>Restablecer contraseña</span>
+      </div>
+      {% for u in lista %}
+      <div class="fila-usuario{% if error_id == u.id %} fila-error{% endif %}{% if not u.activo %} fila-inactiva{% endif %}">
+        <span class="mono">{{ u.usuario }}{% if u.id == request.state.usuario.id %} <span class="nota">(tú)</span>{% endif %}</span>
+        <input form="u{{ u.id }}" name="nombre" maxlength="80" value="{{ u.nombre }}" aria-label="Nombre de {{ u.usuario }}">
+        <select form="u{{ u.id }}" name="rol" aria-label="Rol de {{ u.usuario }}">
+          {% for rol in roles %}<option value="{{ rol }}" {% if u.rol == rol %}selected{% endif %}>{{ rol_texto[rol] }}</option>{% endfor %}
+        </select>
+        <label class="opcion-activo"><input form="u{{ u.id }}" type="checkbox" name="activo" value="si" {% if u.activo %}checked{% endif %}> Activo</label>
+        <span class="nota">{{ u.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acceso else 'Nunca' }}{% if u.debe_cambiar_contrasena %} · contraseña temporal{% endif %}</span>
+        <form id="u{{ u.id }}" method="post" action="/configuracion/usuarios/{{ u.id }}" class="acciones-fila">
+          <button type="submit" class="boton-sec boton-chico">Guardar</button>
+        </form>
+        <form method="post" action="/configuracion/usuarios/{{ u.id }}/restablecer" class="restablecer">
+          <input type="password" name="temporal" autocomplete="new-password" placeholder="Temporal" aria-label="Contraseña temporal para {{ u.usuario }}" required>
+          <button type="submit" class="boton-sec boton-chico">Restablecer</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="nota">Un usuario desactivado ya no puede entrar, pero lo que capturó conserva su nombre. Debe quedar al menos un administrador activo.</p>
+</section>
+{% endblock %}

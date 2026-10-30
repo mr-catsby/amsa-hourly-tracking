@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Contraseña{% endblock %}
+{% block contenido %}
+<section class="tarjeta tarjeta-cuenta">
+  <h1 class="titulo-pantalla">Cambia tu contraseña</h1>
+  {% if request.state.usuario.debe_cambiar_contrasena %}
+    <p class="subtitulo">Entraste con una contraseña temporal. Elige una nueva para seguir.</p>
+  {% else %}
+    <p class="subtitulo">{{ request.state.usuario.nombre }} · {{ request.state.usuario.usuario }}</p>
+  {% endif %}
+  {{ aviso_error(error) }}
+  <form method="post" action="/cuenta/contrasena" class="formulario-cuenta">
+    <label class="campo">Contraseña actual
+      <input type="password" name="actual" autocomplete="current-password" required autofocus>
+    </label>
+    <label class="campo">Contraseña nueva
+      <input type="password" name="nueva" autocomplete="new-password" required>
+    </label>
+    <label class="campo">Repite la nueva
+      <input type="password" name="confirmar" autocomplete="new-password" required>
+    </label>
+    <button type="submit" class="boton">Guardar contraseña</button>
+  </form>
+  <p class="nota">Al menos {{ minimo }} caracteres y distinta de tu usuario.</p>
+</section>
+{% endblock %}

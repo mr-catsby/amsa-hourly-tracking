@@ -24,7 +24,7 @@ CATEGORIAS = {
 
 
 @router.get("/", response_class=HTMLResponse)
-def inicio(request: Request):
+def inicio(request: Request, aviso: str = ""):
     estado = request.app.state
     with estado.fabrica() as sesion:
         turnos = list(sesion.scalars(select(Turno).order_by(Turno.orden)))
@@ -43,6 +43,7 @@ def inicio(request: Request):
         }
     ritmo = vigentes["ritmo_moldes_h"]
     return render(request, "inicio.html", {
+        "aviso": {"contrasena": "Contraseña actualizada."}.get(aviso),
         "activa": "resumen",
         "config": estado.config,
         "revision": revision_actual(estado.motor),

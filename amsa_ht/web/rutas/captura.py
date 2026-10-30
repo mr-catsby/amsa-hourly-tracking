@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from amsa_ht.servicios import captura as cap
 from amsa_ht.servicios import paros
 from amsa_ht.web.plantillas import render
+from amsa_ht.web.sesion import usuario_id
 
 router = APIRouter(prefix="/captura")
 
@@ -51,7 +52,8 @@ async def abrir(request: Request):
     valores = {k: str(form.get(k, "")) for k in ("fecha", "turno_id", "team_leader")}
     with request.app.state.fabrica() as sesion:
         try:
-            registro = cap.abrir_turno(sesion, valores["fecha"], valores["turno_id"], valores["team_leader"])
+            registro = cap.abrir_turno(sesion, valores["fecha"], valores["turno_id"], valores["team_leader"],
+                                       usuario_id=usuario_id(request))
         except cap.CapturaInvalida as e:
             return _pantalla_inicio(request, sesion, str(e), valores, status_code=400)
         return _ir(registro.id)
@@ -169,7 +171,7 @@ async def agregar_paro(request: Request, registro_id: int):
     with request.app.state.fabrica() as sesion:
         registro = _registro_paros(sesion, registro_id)
         try:
-            paros.agregar(sesion, registro, form)
+            paros.agregar(sesion, registro, form, usuario_id=usuario_id(request))
         except cap.CapturaInvalida as e:
             sesion.rollback()
             return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e), valores=form,

@@ -37,7 +37,7 @@ def test_la_migracion_coincide_con_los_modelos(motor):
 
 
 def test_esquema_al_dia(motor):
-    assert revision_actual(motor) == revision_esperada() == "0003"
+    assert revision_actual(motor) == revision_esperada() == "0004"
 
 
 def test_ajustes_sqlite(motor):
@@ -150,7 +150,7 @@ def test_actualiza_una_base_de_la_entrega_1b(config):
     motor.dispose()
 
     motor = preparar_base(config)
-    assert revision_actual(motor) == "0003"
+    assert revision_actual(motor) == "0004"
     with motor.connect() as conexion:
         assert conexion.execute(text("SELECT nombre FROM area_paro")).scalar() == "Calidad"
         assert "clave_excel" in {c["name"] for c in inspect(conexion).get_columns("causa_paro")}

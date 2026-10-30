@@ -311,7 +311,10 @@ class Usuario(Base):
     usuario: Mapped[str] = mapped_column(String(40), unique=True)
     nombre: Mapped[str] = mapped_column(String(80))
     rol: Mapped[str] = mapped_column(String(12))
-    hash_contrasena: Mapped[str | None] = mapped_column(String(255))  # Argon2, en una entrega posterior
+    hash_contrasena: Mapped[str | None] = mapped_column(String(255))  # Argon2id; nunca la contraseña
+    # La contraseña que pone el administrador es temporal: se cambia al entrar.
+    debe_cambiar_contrasena: Mapped[bool] = mapped_column(default=False, server_default="0")
+    ultimo_acceso: Mapped[datetime | None] = mapped_column(DateTime)
     activo: Mapped[bool] = mapped_column(default=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp())
 

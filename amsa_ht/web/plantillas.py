@@ -13,7 +13,7 @@ SECCIONES = [
     ("tiempo_muerto", "Tiempo muerto", None),
     ("hora_x_hora", "Hora × hora", "/horaxhora"),
     ("captura", "Captura", "/captura"),
-    ("configuracion", "Configuración", None),
+    ("configuracion", "Configuración", "/configuracion/usuarios"),
 ]
 
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]

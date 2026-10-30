@@ -26,9 +26,21 @@ def sesion(motor):
         yield s
 
 
+ADMIN = {"nombre": "Admin de prueba", "usuario": "admin.prueba",
+         "contrasena": "clave-segura-1", "confirmar": "clave-segura-1"}
+
+
 @pytest.fixture
-def cliente(config):
+def cliente_sin_sesion(config):
     app = crear_app(config)
     with TestClient(app) as c:
         yield c
     app.state.motor.dispose()
+
+
+@pytest.fixture
+def cliente(cliente_sin_sesion):
+    """Cliente ya dentro de la app como administrador (las pantallas piden entrar)."""
+    r = cliente_sin_sesion.post("/primer-usuario", data=ADMIN, follow_redirects=False)
+    assert r.status_code == 303
+    return cliente_sin_sesion

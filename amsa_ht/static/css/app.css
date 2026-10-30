@@ -151,3 +151,24 @@ a.boton-sec { display: inline-flex; align-items: center; text-decoration: none; 
 .form-paro-hora .titulo-form { grid-column: 1 / -1; font-weight: 600; font-size: 13px; }
 .form-paro-hora .nota { grid-column: 1 / -1; }
 .form-paro-hora input[name="inicio"], .form-paro-hora input[name="fin"] { text-align: center; }
+
+/* ---------------------------------------------------------------- cuentas */
+.cuenta { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+.cuenta-nombre { font-weight: 600; }
+.cuenta-rol { color: var(--muted); padding-right: var(--space-2); border-right: 1px solid var(--hairline); }
+.cuenta-enlace { padding: 4px 8px; text-decoration: none; font-weight: 600; }
+.aviso-ok { background: var(--ok-tint); border: 1px solid var(--ok-line); color: var(--ok-text); font-weight: 600;
+  border-radius: var(--radius-md); padding: 10px 14px; }
+.contenido-angosto { max-width: 520px; padding-top: 48px; }
+.tarjeta-cuenta { gap: var(--space-4); padding: var(--space-6); }
+.formulario-cuenta { display: flex; flex-direction: column; gap: 12px; }
+.formulario-cuenta .boton { align-self: flex-start; }
+.formulario-usuario { grid-template-columns: minmax(200px, 2fr) minmax(160px, 1.4fr) minmax(150px, 1fr) minmax(170px, 1.2fr) auto; }
+.rejilla-usuarios { min-width: 1100px; display: flex; flex-direction: column; }
+.fila-usuario { display: grid; grid-template-columns: 170px minmax(200px, 1.5fr) 160px 96px minmax(150px, 1fr) 96px 260px;
+  gap: var(--space-2); align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--hairline); }
+.fila-inactiva { background: var(--sunken); color: var(--muted); }
+.opcion-activo { display: flex; align-items: center; gap: 6px; }
+.opcion-activo input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--cian); }
+.restablecer { display: flex; gap: var(--space-2); margin: 0; }
+.restablecer input { min-width: 0; }

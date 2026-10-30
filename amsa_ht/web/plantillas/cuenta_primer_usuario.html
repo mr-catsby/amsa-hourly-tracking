@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Primer administrador{% endblock %}
+{% block contenido %}
+<section class="tarjeta tarjeta-cuenta">
+  <h1 class="titulo-pantalla">Crea la cuenta de administrador</h1>
+  <p class="subtitulo">Es la primera vez que se abre {{ app_sigla }} en esta PC. Esta cuenta da de alta a supervisores, Calidad y otros administradores.</p>
+  {{ aviso_error(error) }}
+  <form method="post" action="/primer-usuario" class="formulario-cuenta">
+    <label class="campo">Nombre
+      <input name="nombre" value="{{ valores.nombre or '' }}" maxlength="80" autocomplete="name" required autofocus>
+    </label>
+    <label class="campo">Usuario
+      <input name="usuario" value="{{ valores.usuario or '' }}" maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p. ej. isaac.mata" required>
+    </label>
+    <label class="campo">Contraseña
+      <input type="password" name="contrasena" autocomplete="new-password" required>
+    </label>
+    <label class="campo">Repite la contraseña
+      <input type="password" name="confirmar" autocomplete="new-password" required>
+    </label>
+    <button type="submit" class="boton">Crear y entrar</button>
+  </form>
+  <p class="nota">Usuario: letras sin acento, números, punto o guion. Contraseña: al menos 8 caracteres.</p>
+</section>
+{% endblock %}

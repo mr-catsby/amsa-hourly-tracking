@@ -15,21 +15,33 @@
     <span class="marca-nombre">{{ app_sigla }}</span>
     <span class="marca-descriptor">{{ app_descriptor }}</span>
   </div>
+  {% set yo = request.state.usuario %}
+  {% if not sin_nav %}
   <nav aria-label="Secciones" class="nav">
     {% for clave, nombre, ruta in secciones %}
+      {% set solo_admin = clave == "configuracion" and not (yo and yo.puede("administrar_usuarios")) %}
       {% if clave == activa %}
         <a href="{{ ruta }}" aria-current="page" class="nav-item activa">{{ nombre }}</a>
-      {% elif ruta %}
+      {% elif ruta and not solo_admin %}
         <a href="{{ ruta }}" class="nav-item">{{ nombre }}</a>
       {% else %}
-        <span class="nav-item pronto" title="Próximamente">{{ nombre }}</span>
+        <span class="nav-item pronto" title="{{ 'Solo administradores' if solo_admin else 'Próximamente' }}">{{ nombre }}</span>
       {% endif %}
     {% endfor %}
   </nav>
+  {% else %}<div class="nav"></div>{% endif %}
   <div class="barra-estado">Moldeo DISA · v{{ version }}</div>
+  {% if yo %}
+  <div class="cuenta">
+    <span class="cuenta-nombre">{{ yo.nombre }}</span><span class="cuenta-rol">{{ yo.rol_texto }}</span>
+    <a href="/cuenta/contrasena" class="cuenta-enlace">Contraseña</a>
+    <form method="post" action="/salir" class="en-linea"><button type="submit" class="boton-texto">Salir</button></form>
+  </div>
+  {% endif %}
   <img class="logo-dana" src="{{ url_for('static', path='img/dana-logo.png') }}" alt="DANA">
 </header>
-<main class="contenido">
+<main class="contenido{% if sin_nav %} contenido-angosto{% endif %}">
+{% if aviso %}<div class="aviso-ok" role="status">{{ aviso }}</div>{% endif %}
 {% block contenido %}{% endblock %}
 </main>
 </body>

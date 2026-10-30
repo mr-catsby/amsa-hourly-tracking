@@ -120,7 +120,7 @@ def turnos_del_dia(sesion: Session, fecha: date) -> list[tuple[Turno, int | None
 # ---------------------------------------------------------------- ritmo del turno
 
 
-def fijar_ritmo(sesion: Session, registro: RegistroTurno, texto: str) -> None:
+def fijar_ritmo(sesion: Session, registro: RegistroTurno, texto: str, usuario_id: int | None = None) -> None:
     """Ritmo al que corrió la DISA en el turno; mueve metas, ciclo y T. muerto. Queda en la bitácora."""
     _editable(registro)
     d = parametros.DEFINICIONES["ritmo_moldes_h"]
@@ -139,7 +139,7 @@ def fijar_ritmo(sesion: Session, registro: RegistroTurno, texto: str) -> None:
     registro.ritmo_moldes_h = nuevo
     sesion.add(Bitacora(tabla="registro_turno", registro_id=registro.id, accion="cambio",
                         antes={"ritmo_moldes_h": anterior}, despues={"ritmo_moldes_h": nuevo},
-                        motivo="Ritmo del turno en Hora × hora"))
+                        usuario_id=usuario_id, motivo="Ritmo del turno en Hora × hora"))
     sesion.commit()
 
 

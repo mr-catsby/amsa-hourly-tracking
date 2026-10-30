@@ -61,7 +61,7 @@ def _fecha(texto: str) -> date:
 
 
 def abrir_turno(sesion: Session, fecha_txt: str, turno_id_txt: str, team_leader: str = "",
-                hoy: date | None = None) -> RegistroTurno:
+                hoy: date | None = None, usuario_id: int | None = None) -> RegistroTurno:
     """Abre el turno si no existe; si ya existe, lo regresa (y actualiza el team leader si se escribió)."""
     fecha = _fecha(fecha_txt)
     hoy = hoy or date.today()
@@ -85,7 +85,7 @@ def abrir_turno(sesion: Session, fecha_txt: str, turno_id_txt: str, team_leader:
     )
     if registro is None:
         registro = RegistroTurno(fecha_produccion=fecha, turno_id=turno.id, linea_id=linea.id,
-                                 team_leader=tl, horas_disponibles=turno.horas_disponibles)
+                                 team_leader=tl, horas_disponibles=turno.horas_disponibles, creado_por_id=usuario_id)
         sesion.add(registro)
     elif tl and registro.estado == "borrador":
         registro.team_leader = tl

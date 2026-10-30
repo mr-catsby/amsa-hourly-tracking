@@ -178,12 +178,13 @@ def _editable(registro: RegistroTurno) -> None:
 # ---------------------------------------------------------------- alta, cambio y baja
 
 
-def agregar(sesion: Session, registro: RegistroTurno, datos: Mapping[str, str]) -> EventoParo:
+def agregar(sesion: Session, registro: RegistroTurno, datos: Mapping[str, str],
+            usuario_id: int | None = None) -> EventoParo:
     _editable(registro)
     paro = _leer(sesion, registro, datos)
     _validar_contra_otros(registro, paro)
     evento = EventoParo(causa=paro.causa, modo=paro.modo, inicio=paro.inicio, fin=paro.fin,
-                        minutos=paro.minutos, observaciones=paro.observaciones)
+                        minutos=paro.minutos, observaciones=paro.observaciones, capturado_por_id=usuario_id)
     registro.paros.append(evento)
     sesion.commit()
     return evento

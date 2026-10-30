@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}{{ app_nombre }} · {{ codigo }}{% endblock %}
+{% block contenido %}
+<section class="tarjeta tarjeta-cuenta">
+  <h1 class="titulo-pantalla">{{ {403: "Sin permiso", 404: "No se encontró"}.get(codigo, "Algo salió mal") }}</h1>
+  <p class="subtitulo">{{ detalle }}</p>
+  <div class="acciones"><a href="/" class="boton-sec">Ir al inicio</a></div>
+</section>
+{% endblock %}
