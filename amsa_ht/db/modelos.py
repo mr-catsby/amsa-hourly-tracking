@@ -38,6 +38,11 @@ CONVENCION_NOMBRES = {
 }
 
 CATEGORIAS_PARO = ("no_planificado", "por_equipo", "planificado")
+
+
+def ahora_local() -> datetime:
+    """Hora de planta. SQLite guarda CURRENT_TIMESTAMP en UTC; la app escribe la hora local."""
+    return datetime.now().replace(microsecond=0)
 ROLES = ("supervisor", "calidad", "admin")
 
 
@@ -162,12 +167,14 @@ class RegistroTurno(Base):
     opero: Mapped[bool] = mapped_column(default=True)
     estado: Mapped[str] = mapped_column(String(10), default="borrador")
     creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
-    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp())
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=ahora_local, server_default=func.current_timestamp())
     cerrado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     cerrado_en: Mapped[datetime | None] = mapped_column(DateTime)
 
     turno: Mapped[Turno] = relationship()
     linea: Mapped[Linea] = relationship()
+    creado_por: Mapped[Usuario | None] = relationship(foreign_keys=[creado_por_id])
+    cerrado_por: Mapped[Usuario | None] = relationship(foreign_keys=[cerrado_por_id])
     produccion: Mapped[list[ProduccionParte]] = relationship(
         back_populates="registro", cascade="all, delete-orphan"
     )
@@ -249,7 +256,7 @@ class EventoParo(Base):
     minutos: Mapped[int] = mapped_column(Integer)
     observaciones: Mapped[str | None] = mapped_column(String(300))
     capturado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
-    capturado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp())
+    capturado_en: Mapped[datetime] = mapped_column(DateTime, default=ahora_local, server_default=func.current_timestamp())
 
     registro: Mapped[RegistroTurno] = relationship(back_populates="paros")
     causa: Mapped[CausaParo] = relationship()
@@ -299,7 +306,7 @@ class Parametro(Base):
     vigente_desde: Mapped[date] = mapped_column(Date)
     motivo: Mapped[str | None] = mapped_column(String(200))
     creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
-    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp())
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=ahora_local, server_default=func.current_timestamp())
 
     __table_args__ = (UniqueConstraint("clave", "vigente_desde"),)
 
@@ -316,7 +323,7 @@ class Usuario(Base):
     debe_cambiar_contrasena: Mapped[bool] = mapped_column(default=False, server_default="0")
     ultimo_acceso: Mapped[datetime | None] = mapped_column(DateTime)
     activo: Mapped[bool] = mapped_column(default=True)
-    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp())
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=ahora_local, server_default=func.current_timestamp())
 
     __table_args__ = (CheckConstraint("rol IN ('supervisor', 'calidad', 'admin')", name="rol_valido"),)
 
@@ -333,7 +340,7 @@ class Bitacora(Base):
     antes: Mapped[Any | None] = mapped_column(JSON)
     despues: Mapped[Any | None] = mapped_column(JSON)
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
-    fecha: Mapped[datetime] = mapped_column(DateTime, server_default=func.current_timestamp())
+    fecha: Mapped[datetime] = mapped_column(DateTime, default=ahora_local, server_default=func.current_timestamp())
     motivo: Mapped[str | None] = mapped_column(String(300))
 
     __table_args__ = (CheckConstraint("accion IN ('alta', 'cambio', 'baja')", name="accion_valida"),)

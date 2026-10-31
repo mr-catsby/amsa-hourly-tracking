@@ -108,7 +108,7 @@ def obtener(sesion: Session, registro_id: int) -> RegistroTurno:
 
 def _editable(registro: RegistroTurno) -> None:
     if registro.estado == "cerrado":
-        raise CapturaInvalida("Este turno ya está cerrado. Las correcciones con motivo llegan en la Entrega 2d.")
+        raise CapturaInvalida("Este turno ya está cerrado. Calidad o Admin pueden reabrirlo con motivo.")
 
 
 def actualizar_datos(sesion: Session, registro: RegistroTurno, team_leader: str, opero: bool) -> None:
@@ -197,7 +197,14 @@ def actualizar_parte(sesion: Session, registro: RegistroTurno, produccion_id: in
                      datos: Mapping[str, str]) -> ProduccionParte:
     _editable(registro)
     fila = _fila(registro, produccion_id)
-    for campo, valor in _cantidades(datos).items():
+    valores = _cantidades(datos)
+    if fila.moldes_programados is not None:
+        # Ya capturados: solo Calidad o Admin los corrigen, con motivo (servicios/cierre.py).
+        if "moldes_programados" in datos and valores["moldes_programados"] != fila.moldes_programados:
+            raise CapturaInvalida(f"Los programados de {fila.numero_parte.codigo} ya se capturaron: solo Calidad "
+                                  "o Admin los corrigen, con motivo, en «Correcciones».")
+        valores["moldes_programados"] = fila.moldes_programados
+    for campo, valor in valores.items():
         setattr(fila, campo, valor)
     sesion.commit()
     return fila

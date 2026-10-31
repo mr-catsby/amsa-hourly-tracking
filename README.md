@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 169 pruebas
+python -m pytest                      # 189 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -27,6 +27,7 @@ Al abrir, la app crea la base en `%LOCALAPPDATA%\AMSA-HT\amsa_ht.db`, la lleva a
 | `python -m pytest` | Corre las pruebas (cada prueba usa una base temporal) |
 | `python -m amsa_ht.scripts.cargar_catalogos REPORTE.xlsx` | Carga áreas, causas y números de parte. `--simular` muestra el resultado sin guardar; `--ver-nombres` lista cada encabezado y su nombre corregido |
 | `python -m amsa_ht.scripts.generar_tokens` | Regenera `static/css/tokens.css` después de reemplazar `amsa_ht/diseno/tokens.json` |
+| `python -m amsa_ht.scripts.generar_avisos` | Regenera `THIRD-PARTY-NOTICES.md` (licencias de terceros) después de cambiar dependencias; `--revisar` solo verifica que todas sean permisivas |
 | `alembic revision --autogenerate -m "..."` | Crea una migración después de cambiar `amsa_ht/db/modelos.py` |
 
 ## Variables de entorno opcionales
@@ -55,6 +56,7 @@ amsa_ht/
 │  ├─ captura.py      abrir turno y producción por número de parte
 │  ├─ paros.py        paros con hora y acumulados, ventana del turno, traslapes
 │  ├─ usuarios.py     cuentas locales, contraseñas Argon2id, roles y permisos
+│  ├─ cierre.py       cierre y reapertura del turno, corrección de programados, historial
 │  └─ horas.py        hora × hora: moldes por hora, acumulados asignados, ritmo del turno
 ├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo, intervalos y T. muerto x op.
 ├─ scripts/           cargar_catalogos, generar_tokens
@@ -81,7 +83,12 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 2b: paros del turno con hora (24 h, el 3° cruza la medianoche) o acumulados, causa del catálogo, validación de traslapes y de tiempo del turno, totales por categoría.
 - [x] Entrega 2c: pantalla Hora × hora: moldes producidos por hora (contador de la DISA) contra la meta del ritmo, paros repartidos por hora, asignación de acumulados, T. muerto x operación y ritmo del turno (190–220, migración 0003). Los moldes no vaciados ya no son causa de paro: el paro por equipo se calcula (no vaciados × ciclo).
 - [x] Entrega 2d-1: cuentas locales (supervisor, Calidad, administrador) con contraseña Argon2id, primer administrador, contraseña temporal, cierre de sesión por inactividad (2 h), Configuración → Usuarios y autoría en turnos, paros y ritmo (migración 0004).
-- [ ] Entrega 2d-2: cierre de turno con bitácora y corrección de programados por Calidad y Admin con motivo.
+- [x] Entrega 2d-2: cierre de turno con revisión previa (pendientes que impiden cerrar y avisos que se confirman), reapertura por Calidad o Admin con motivo, programados que el supervisor captura una vez y solo Calidad o Admin corrigen con motivo, historial del turno y fechas de la bitácora en hora de planta. `THIRD-PARTY-NOTICES.md` con las licencias de terceros.
+- [ ] Entrega 2e: editor de catálogos en Configuración.
+
+## Licencias de terceros
+
+`THIRD-PARTY-NOTICES.md` lista cada componente de terceros que viaja con la app, su licencia y el texto completo de cada una; acompaña cualquier copia que se distribuya. Todas son permisivas (MIT, BSD, Apache 2.0, PSF, OFL): permiten uso comercial y ninguna obliga a publicar el código. Una prueba avisa si una dependencia nueva no está en el archivo o no tiene licencia permisiva.
 
 ## Fuentes
 

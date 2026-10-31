@@ -172,7 +172,7 @@ def _validar_horas(registro: RegistroTurno, paro: _Paro, otros: list[EventoParo]
 
 def _editable(registro: RegistroTurno) -> None:
     if registro.estado == "cerrado":
-        raise CapturaInvalida("Este turno ya está cerrado. Las correcciones con motivo llegan en la Entrega 2d.")
+        raise CapturaInvalida("Este turno ya está cerrado. Calidad o Admin pueden reabrirlo con motivo.")
 
 
 # ---------------------------------------------------------------- alta, cambio y baja

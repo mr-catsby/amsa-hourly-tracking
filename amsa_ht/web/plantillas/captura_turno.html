@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_componentes.html" import semaforo, aviso_error, select_causa %}
+{% set yo = request.state.usuario %}
 {% block titulo %}{{ app_nombre }} · {{ r.turno.nombre }} turno {{ r.fecha_produccion|fecha_corta }}{% endblock %}
 {% block contenido %}
 <div class="encabezado-pantalla">
@@ -10,7 +11,8 @@
   </div>
   <div class="acciones-encabezado">
     <a href="/horaxhora/{{ r.id }}" class="boton-sec">Hora × hora →</a>
-    {% if editable %}{{ semaforo(None, "Borrador") }}{% else %}{{ semaforo("verde", "Cerrado") }}{% endif %}
+    {% if editable %}{{ semaforo(None, "Borrador") }}
+    {% else %}<a href="#cierre" class="sin-subrayado">{{ semaforo("verde", "Cerrado" ~ (" por " ~ r.cerrado_por.nombre if r.cerrado_por else "")) }}</a>{% endif %}
   </div>
 </div>
 
@@ -85,7 +87,7 @@
         <span class="mono">{{ f.codigo }}</span>
         <span class="modelo">{{ f.modelo }}</span>
         <span class="num">{{ f.impresiones }}</span>
-        <input aria-label="Programados de {{ f.codigo }}" name="moldes_programados" inputmode="numeric" value="{{ v.moldes_programados if v else (f.programados if f.programados is not none else '') }}" {% if not editable %}disabled{% endif %}>
+        <input aria-label="Programados de {{ f.codigo }}" name="moldes_programados" inputmode="numeric" value="{{ v.moldes_programados if v else (f.programados if f.programados is not none else '') }}" {% if not editable or f.programados is not none %}disabled title="Ya capturados: los corrige Calidad o Admin, con motivo"{% endif %}>
         <input aria-label="Vaciados de {{ f.codigo }}" name="moldes_vaciados" inputmode="numeric" value="{{ v.moldes_vaciados if v else f.vaciados }}" required {% if not editable %}disabled{% endif %}>
         <input aria-label="No vaciados de {{ f.codigo }}" name="moldes_no_vaciados" inputmode="numeric" value="{{ v.moldes_no_vaciados if v else f.no_vaciados }}" {% if not editable %}disabled{% endif %}>
         <input aria-label="Desecho corazón de {{ f.codigo }}" name="desecho_corazon" inputmode="numeric" value="{{ v.desecho_corazon if v else f.desecho }}" {% if not editable %}disabled{% endif %}>
@@ -201,4 +203,80 @@
   </div>
   <p class="nota">Con hora: escribe inicio y fin en formato de 24 h (07:22, o 0722); los minutos se calculan. Acumulado: escribe solo los minutos; entra completo al total del turno y se reparte por hora en <a href="/horaxhora/{{ r.id }}#acumulados">Hora × hora</a>. Los moldes no vaciados no se capturan como paro: su tiempo se calcula con no vaciados × ciclo.</p>
 </section>
+
+<section class="tarjeta" id="cierre">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">4 · Cierre del turno</h2>
+    <span class="nota">Cerrado, nadie edita el turno; Calidad o Admin pueden reabrirlo con motivo.</span>
+  </div>
+  {% if editable %}
+    {% if revision.pendientes %}
+      <p class="nota">Para cerrar falta:</p>
+      <ul class="lista-revision">
+        {% for x in revision.pendientes %}<li class="pendiente">{{ x }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% if revision.avisos %}
+      <p class="nota">Avisos (se puede cerrar confirmando):</p>
+      <ul class="lista-revision">
+        {% for x in revision.avisos %}<li class="aviso">{{ x }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% if revision.puede_cerrar %}
+      {% if not revision.avisos %}<div>{{ semaforo("verde", "Todo listo para cerrar") }}</div>{% endif %}
+      <form method="post" action="/captura/{{ r.id }}/cerrar" class="formulario-cierre">
+        {% if revision.avisos %}
+        <label class="opcion-activo"><input type="checkbox" name="confirmar" value="si"> Cierro el turno con estos avisos</label>
+        {% endif %}
+        <button type="submit" class="boton">Cerrar turno</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>Cerrado{% if r.cerrado_por %} por <strong>{{ r.cerrado_por.nombre }}</strong>{% endif %}{% if r.cerrado_en %} el {{ r.cerrado_en.strftime('%d/%m/%Y a las %H:%M') }}{% endif %}.</p>
+    {% if yo and yo.puede("reabrir_turno") %}
+    <form method="post" action="/captura/{{ r.id }}/reabrir" class="formulario-motivo">
+      <label class="campo">Motivo para reabrir
+        <input name="motivo" maxlength="300" value="{{ valores_reabrir.motivo or '' }}" placeholder="Qué hay que corregir y por qué" required>
+      </label>
+      <button type="submit" class="boton-sec">Reabrir turno</button>
+    </form>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% set puede_corregir = yo and yo.puede("corregir_programados") and res.filas %}
+{% if puede_corregir or historial %}
+<section class="tarjeta" id="correcciones">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">5 · Correcciones y bitácora del turno</h2>
+    <span class="nota">Cumplimiento y demás indicadores se recalculan solos.</span>
+  </div>
+  {% if puede_corregir %}
+  {% set v = valores_corr %}
+  <form method="post" action="/captura/{{ r.id }}/programados" class="formulario formulario-correccion{% if v %} fila-error{% endif %}">
+    <label class="campo">Número de parte
+      <select name="produccion_id">
+        {% for f in res.filas %}<option value="{{ f.id }}" {% if v.produccion_id == f.id|string %}selected{% endif %}>{{ f.codigo }} · {{ f.modelo }} · programados {{ f.programados|miles if f.programados is not none else "sin capturar" }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Programados correctos <input name="valor" inputmode="numeric" value="{{ v.valor or '' }}" required></label>
+    <label class="campo">Motivo <input name="motivo" maxlength="300" value="{{ v.motivo or '' }}" placeholder="p. ej. cambio de programa de Planeación" required></label>
+    <div class="acciones"><button type="submit" class="boton-sec">Corregir programados</button></div>
+  </form>
+  <p class="nota">Solo Calidad y Admin. Funciona aunque el turno esté cerrado; el valor anterior, el nuevo, quién y el motivo quedan en la bitácora.</p>
+  {% endif %}
+  {% if historial %}
+  <div class="desplazable">
+    <table class="tabla tabla-completa">
+      <thead><tr><th>Fecha</th><th>Quién</th><th>Qué</th><th>Motivo</th></tr></thead>
+      <tbody>
+      {% for m in historial %}
+        <tr><td class="mono">{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ m.quien }}</td><td>{{ m.que }}</td><td>{{ m.motivo }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

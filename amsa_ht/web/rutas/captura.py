@@ -12,9 +12,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from amsa_ht.servicios import captura as cap
-from amsa_ht.servicios import paros
+from amsa_ht.servicios import cierre, paros
 from amsa_ht.web.plantillas import render
-from amsa_ht.web.sesion import usuario_id
+from amsa_ht.web.sesion import exigir, usuario_id
 
 router = APIRouter(prefix="/captura")
 
@@ -76,7 +76,12 @@ def _pantalla_turno(request: Request, sesion, registro, error: str | None = None
     # El error y lo escrito se muestran en la sección que los produjo;
     # error_fila: None = formulario de alta, un id = esa fila.
     en_prod, en_paros = seccion == "produccion", seccion == "paros"
+    registro = cap.obtener(sesion, registro.id)
     return render(request, "captura_turno.html", {
+        "revision": cierre.revisar(sesion, registro.id) if registro.estado == "borrador" else None,
+        "historial": cierre.historial(sesion, registro),
+        "valores_corr": (valores or {}) if seccion == "correccion" else {},
+        "valores_reabrir": (valores or {}) if seccion == "reabrir" else {},
         "activa": "captura",
         "r": registro,
         "res": cap.resumen(sesion, registro),
@@ -207,3 +212,59 @@ def borrar_paro(request: Request, registro_id: int, evento_id: int):
             return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e),
                                    status_code=400, seccion="paros")
         return _ir(registro_id, "#paros")
+
+
+# ---------------------------------------------------------------- cierre, reapertura y correcciones
+
+
+@router.post("/{registro_id}/cerrar")
+async def cerrar(request: Request, registro_id: int):
+    yo = exigir(request, "cerrar_turno")
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    with request.app.state.fabrica() as sesion:
+        _registro(sesion, registro_id)
+        try:
+            cierre.cerrar(sesion, registro_id, yo.id, confirmar=form.get("confirmar") == "si")
+        except cap.CapturaInvalida as e:
+            sesion.rollback()
+            return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e), status_code=400,
+                                   seccion="cierre")
+        return _ir(registro_id, "#cierre")
+
+
+@router.post("/{registro_id}/reabrir")
+async def reabrir(request: Request, registro_id: int):
+    yo = exigir(request, "reabrir_turno")
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    with request.app.state.fabrica() as sesion:
+        _registro(sesion, registro_id)
+        try:
+            cierre.reabrir(sesion, registro_id, yo, form.get("motivo", ""))
+        except cap.CapturaInvalida as e:
+            sesion.rollback()
+            return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e), valores=form,
+                                   status_code=400, seccion="reabrir")
+        return _ir(registro_id, "#cierre")
+
+
+@router.post("/{registro_id}/programados")
+async def corregir_programados(request: Request, registro_id: int):
+    yo = exigir(request, "corregir_programados")
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    with request.app.state.fabrica() as sesion:
+        _registro(sesion, registro_id)
+        try:
+            produccion_id = int(form.get("produccion_id", ""))
+        except ValueError:
+            produccion_id = -1
+        try:
+            cierre.corregir_programados(sesion, registro_id, produccion_id, form.get("valor", ""),
+                                        form.get("motivo", ""), yo)
+        except LookupError:
+            return _pantalla_turno(request, sesion, _registro(sesion, registro_id), "Elige el número de parte a corregir.",
+                                   valores=form, status_code=400, seccion="correccion")
+        except cap.CapturaInvalida as e:
+            sesion.rollback()
+            return _pantalla_turno(request, sesion, _registro(sesion, registro_id), str(e), valores=form,
+                                   status_code=400, seccion="correccion")
+        return _ir(registro_id, "#correcciones")

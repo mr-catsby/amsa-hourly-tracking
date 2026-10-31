@@ -51,7 +51,7 @@ def intervalos(registro: RegistroTurno) -> list[tuple[datetime, datetime]]:
 
 def _editable(registro: RegistroTurno) -> None:
     if registro.estado == "cerrado":
-        raise CapturaInvalida("Este turno ya está cerrado. Las correcciones con motivo llegan en la Entrega 2d.")
+        raise CapturaInvalida("Este turno ya está cerrado. Calidad o Admin pueden reabrirlo con motivo.")
 
 
 def _intervalo(registro: RegistroTurno, texto: str | None) -> tuple[datetime, datetime]:

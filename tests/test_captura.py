@@ -126,8 +126,8 @@ def test_no_repite_numero_de_parte(con_partes, registro):
 def test_editar_y_quitar(con_partes, registro):
     fila = cap.agregar_parte(con_partes, registro, _datos(145, 94, 6, 13, "2023388"))
     r = cap.obtener(con_partes, registro.id)
-    cap.actualizar_parte(con_partes, r, fila.id, _datos("", 100, 0, 0))
-    assert (fila.moldes_programados, fila.moldes_vaciados) == (None, 100)
+    cap.actualizar_parte(con_partes, r, fila.id, _datos(145, 100, 0, 0))
+    assert (fila.moldes_programados, fila.moldes_vaciados) == (145, 100)
     cap.borrar_parte(con_partes, cap.obtener(con_partes, registro.id), fila.id)
     assert con_partes.scalar(select(ProduccionParte)) is None
 

@@ -26,6 +26,8 @@ ROL_TEXTO = {"supervisor": "Supervisor", "calidad": "Calidad", "admin": "Adminis
 
 PERMISOS: dict[str, set[str]] = {
     "capturar": {"supervisor", "calidad", "admin"},
+    "cerrar_turno": {"supervisor", "calidad", "admin"},
+    "reabrir_turno": {"calidad", "admin"},
     "corregir_programados": {"calidad", "admin"},
     "administrar_usuarios": {"admin"},
 }

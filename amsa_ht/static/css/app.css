@@ -172,3 +172,14 @@ a.boton-sec { display: inline-flex; align-items: center; text-decoration: none; 
 .opcion-activo input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--cian); }
 .restablecer { display: flex; gap: var(--space-2); margin: 0; }
 .restablecer input { min-width: 0; }
+
+/* ---------------------------------------------------------------- cierre y correcciones */
+.sin-subrayado { text-decoration: none; }
+.lista-revision { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.lista-revision li { padding: 8px 12px; border-radius: var(--radius-md); font-weight: 600; font-size: 13px; }
+.lista-revision .pendiente { background: var(--critical-tint); border: 1px solid var(--critical-line); color: var(--critical-text); }
+.lista-revision .aviso { background: var(--warning-tint); border: 1px solid var(--warning-line); color: var(--warning-text); }
+.formulario-cierre { display: flex; flex-wrap: wrap; align-items: center; gap: 12px var(--space-4); }
+.formulario-motivo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.formulario-motivo .campo { flex: 1 1 360px; }
+.formulario-correccion { grid-template-columns: minmax(260px, 2fr) 150px minmax(240px, 2fr) auto; }
