@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Causas de paro{% endblock %}
+{% macro opciones_ubicacion(seleccion) -%}
+  {% for u in ubicaciones %}<option value="{{ u.valor }}" {% if seleccion == u.valor %}selected{% endif %}>{{ u.etiqueta }}</option>{% endfor %}
+{%- endmacro %}
+{% block contenido %}
+<div>
+  <h1 class="titulo-pantalla">Configuración · Causas de paro</h1>
+  <p class="subtitulo">El catálogo que se elige al capturar paros. Cada cambio queda en la bitácora; los paros ya capturados conservan su causa.</p>
+</div>
+{% include "_subnav_config.html" %}
+
+{{ aviso_error(error) }}
+
+<section class="tarjeta">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">Buscar</h2>
+    <span class="nota">{{ total }} causas · {{ activas }} activas</span>
+  </div>
+  <form method="get" action="/configuracion/causas" class="formulario formulario-busqueda">
+    <label class="campo">Texto <input name="q" value="{{ q }}" placeholder="Nombre o encabezado de Excel"></label>
+    <label class="campo">Área
+      <select name="area">
+        <option value="">Todas</option>
+        {% for g in todas %}<option value="{{ g.id }}" {% if area_sel == g.id %}selected{% endif %}>{{ g.nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="acciones"><button type="submit" class="boton-sec">Buscar</button>{% if q or area_sel %}<a href="/configuracion/causas" class="boton-sec">Ver todas</a>{% endif %}</div>
+  </form>
+</section>
+
+<div class="dos-columnas">
+  <section class="tarjeta" id="alta">
+    <h2 class="titulo-tarjeta">Nueva causa</h2>
+    {% set v = valores if seccion == "alta" else {} %}
+    <form method="post" action="/configuracion/causas" class="formulario-cuenta{% if v %} fila-error{% endif %}">
+      <label class="campo">Nombre <input name="nombre" maxlength="80" value="{{ v.nombre or '' }}" required></label>
+      <label class="campo">Área · subárea <select name="ubicacion">{{ opciones_ubicacion(v.ubicacion) }}</select></label>
+      <button type="submit" class="boton">+ Agregar causa</button>
+    </form>
+    <p class="nota">Aparece al capturar en cuanto la guardas. Si la causa tiene su propia columna en el reporte de Excel, la carga del reporte la vinculará (Entrega 2e-2).</p>
+  </section>
+
+  <section class="tarjeta" id="subarea">
+    <h2 class="titulo-tarjeta">Nueva subárea</h2>
+    {% set v = valores if seccion == "subarea" else {} %}
+    <form method="post" action="/configuracion/subareas" class="formulario-cuenta{% if v %} fila-error{% endif %}">
+      <label class="campo">Área
+        <select name="area_id">{% for g in todas %}<option value="{{ g.id }}" {% if v.area_id == g.id|string %}selected{% endif %}>{{ g.nombre }}</option>{% endfor %}</select>
+      </label>
+      <label class="campo">Nombre <input name="nombre" maxlength="60" value="{{ v.nombre or '' }}" placeholder="p. ej. Mtto-Moldeo" required></label>
+      <button type="submit" class="boton-sec">+ Agregar subárea</button>
+    </form>
+  </section>
+</div>
+
+<section class="tarjeta" id="fusion">
+  <h2 class="titulo-tarjeta">Fusionar causas</h2>
+  {% set v = valores if seccion == "fusion" else {} %}
+  <form method="post" action="/configuracion/causas/fusionar" class="formulario formulario-fusion{% if v %} fila-error{% endif %}">
+    <label class="campo">Causa que desaparece
+      <select name="origen_id">
+        <option value="">Elige…</option>
+        {% for g in todas %}<optgroup label="{{ g.nombre }}">{% for c in g.causas %}<option value="{{ c.id }}" {% if v.origen_id == c.id|string %}selected{% endif %}>{{ c.nombre }}{% if not c.activa %} (inactiva){% endif %} · {{ c.usos }} paros</option>{% endfor %}</optgroup>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Se integra a
+      <select name="destino_id">
+        <option value="">Elige…</option>
+        {% for g in todas %}<optgroup label="{{ g.nombre }}">{% for c in g.causas if c.activa %}<option value="{{ c.id }}" {% if v.destino_id == c.id|string %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</optgroup>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Motivo <input name="motivo" maxlength="300" value="{{ v.motivo or '' }}" placeholder="p. ej. es la misma causa con dos nombres" required></label>
+    <div class="acciones"><button type="submit" class="boton-sec">Fusionar</button></div>
+  </form>
+  <p class="nota">Para causas duplicadas. Los paros y los encabezados de Excel de la primera pasan a la segunda y la primera desaparece; no se puede deshacer. Si la segunda es de otra categoría, esos paros cuentan con la categoría nueva.</p>
+</section>
+
+{% for g in grupos %}
+<section class="tarjeta" id="area-{{ g.id }}">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">{{ g.nombre }} <span class="chip chip-neutro chip-simple">{{ categorias[g.categoria] }}</span></h2>
+    <span class="nota">{{ g.causas|length }} causas · {{ g.activas }} activas{% if g.subareas %} · subáreas: {{ g.subareas|join(", ") }}{% endif %}</span>
+  </div>
+  {% if g.causas %}
+  <div class="desplazable">
+    <div class="rejilla-causas">
+      <div class="fila-causa encabezado-prod"><span>Nombre</span><span>Área · subárea</span><span>Activa</span><span class="num">Paros</span><span>Columna en el Excel</span><span></span></div>
+      {% for c in g.causas %}
+      {% set v = valores if error_id == c.id else {} %}
+      <div class="fila-causa{% if error_id == c.id %} fila-error{% endif %}{% if not c.activa %} fila-inactiva{% endif %}" id="c{{ c.id }}">
+        <input form="f{{ c.id }}" name="nombre" maxlength="80" value="{{ v.nombre if v else c.nombre }}" aria-label="Nombre de la causa">
+        <select form="f{{ c.id }}" name="ubicacion" aria-label="Área y subárea de {{ c.nombre }}">{{ opciones_ubicacion(v.ubicacion if v else c.ubicacion) }}</select>
+        <label class="opcion-activo"><input form="f{{ c.id }}" type="checkbox" name="activa" value="si" {% if ((v.activa == "si") if v else c.activa) %}checked{% endif %}> Activa</label>
+        <span class="num">{{ c.usos }}</span>
+        <span class="encabezados" title="{{ c.encabezados|join('\n') }}">{% if c.encabezados %}<span class="mono">{{ c.encabezados[0].split("|")[-1] }}</span>{% if c.encabezados|length > 1 %} <span class="nota">+{{ c.encabezados|length - 1 }}</span>{% endif %}{% else %}<span class="nota">Sin encabezado (creada en la app)</span>{% endif %}</span>
+        <form id="f{{ c.id }}" method="post" action="/configuracion/causas/{{ c.id }}" class="acciones-fila">
+          <input type="hidden" name="_q" value="{{ q }}"><input type="hidden" name="_area" value="{{ area_sel or '' }}">
+          <button type="submit" class="boton-sec boton-chico">Guardar</button>
+        </form>
+        {% if error_id == c.id %}
+        <label class="campo motivo-fila">Motivo del cambio <input form="f{{ c.id }}" name="motivo" maxlength="300" value="{{ v.motivo or '' }}" placeholder="Queda en la bitácora"></label>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+    <p class="nota">Esta área no tiene causas todavía.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="tarjeta"><p class="nota">Ninguna causa coincide con «{{ q }}».</p></section>
+{% endfor %}
+{% endblock %}

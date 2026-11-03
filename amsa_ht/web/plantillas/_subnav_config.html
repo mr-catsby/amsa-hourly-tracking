@@ -1,0 +1,14 @@
+{# Pestañas de Configuración; cada una solo para el rol que la puede usar. #}
+{% set yo = request.state.usuario %}
+<nav class="subnav" aria-label="Secciones de Configuración">
+  {% for clave, nombre, ruta, permiso in [("causas", "Causas de paro", "/configuracion/causas", "editar_catalogos"),
+                                         ("partes", "Números de parte", None, "editar_catalogos"),
+                                         ("usuarios", "Usuarios", "/configuracion/usuarios", "administrar_usuarios"),
+                                         ("parametros", "Parámetros", None, "administrar_usuarios")] %}
+    {% if yo and yo.puede(permiso) %}
+      {% if ruta and clave == sub_activa %}<a href="{{ ruta }}" class="subnav-item activa" aria-current="page">{{ nombre }}</a>
+      {% elif ruta %}<a href="{{ ruta }}" class="subnav-item">{{ nombre }}</a>
+      {% else %}<span class="subnav-item pronto" title="Próximamente">{{ nombre }}</span>{% endif %}
+    {% endif %}
+  {% endfor %}
+</nav>

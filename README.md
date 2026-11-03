@@ -11,12 +11,12 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 189 pruebas
+python -m pytest                      # 202 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
 
-Al abrir, la app crea la base en `%LOCALAPPDATA%\AMSA-HT\amsa_ht.db`, la lleva a la última versión del esquema y carga turnos y parámetros iniciales. La primera vez pide crear la cuenta de administrador; después, cada persona entra con su usuario (Configuración → Usuarios). En la misma carpeta queda `sesion.key`, la llave que firma la sesión: no se copia a otras PC ni al fileserver. Los catálogos (áreas, causas de paro y números de parte) salen del reporte mensual con `cargar_catalogos`.
+Al abrir, la app crea la base en `%LOCALAPPDATA%\AMSA-HT\amsa_ht.db`, la lleva a la última versión del esquema y carga turnos y parámetros iniciales. La primera vez pide crear la cuenta de administrador; después, cada persona entra con su usuario (Configuración → Usuarios). En la misma carpeta queda `sesion.key`, la llave que firma la sesión: no se copia a otras PC ni al fileserver. Antes de aplicar una actualización del esquema, la app copia la base a `respaldos\antes-de-<versión>-…db` en esa carpeta. Los catálogos (áreas, causas de paro y números de parte) salen del reporte mensual con `cargar_catalogos`.
 
 ## Comandos
 
@@ -45,14 +45,15 @@ amsa_ht/
 ├─ main.py            app web (FastAPI): rutas y plantillas
 ├─ escritorio.py      ventana de escritorio (pywebview) sobre 127.0.0.1
 ├─ db/
-│  ├─ modelos.py      14 tablas (registro_turno guarda el ritmo del turno)
+│  ├─ modelos.py      15 tablas (encabezado_excel: varios encabezados del reporte por causa)
 │  ├─ sesion.py       motor SQLite (llaves foráneas, WAL)
-│  ├─ migrar.py       aplica migraciones al arrancar
+│  ├─ migrar.py       aplica migraciones al arrancar (respaldo previo en arranque.py)
 │  ├─ semilla.py      turnos, línea y parámetros iniciales
 │  └─ migraciones/    Alembic
 ├─ servicios/
 │  ├─ parametros.py   parámetros con vigencia, validación y bitácora
 │  ├─ catalogos.py    lectura del REPORTE-PRODUCCION y carga de catálogos
+│  ├─ catalogo_paros.py  editor de causas: agregar, renombrar, mover, desactivar, fusionar
 │  ├─ captura.py      abrir turno y producción por número de parte
 │  ├─ paros.py        paros con hora y acumulados, ventana del turno, traslapes
 │  ├─ usuarios.py     cuentas locales, contraseñas Argon2id, roles y permisos
@@ -64,7 +65,7 @@ amsa_ht/
 ├─ web/
 │  ├─ plantillas.py   motor de plantillas y filtros (miles, %, fechas)
 │  ├─ sesion.py       inicio de sesión, cierre por inactividad y permisos por rol
-│  ├─ rutas/          inicio, captura, horas, cuentas
+│  ├─ rutas/          inicio, captura, horas, cuentas, configuracion
 │  └─ plantillas/     Jinja2 (_componentes.html: semáforo, aviso de error, selector de causa)
 └─ static/            css (fuentes, tokens, app), fuentes woff2, imágenes
 tests/                pytest
@@ -84,7 +85,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 2c: pantalla Hora × hora: moldes producidos por hora (contador de la DISA) contra la meta del ritmo, paros repartidos por hora, asignación de acumulados, T. muerto x operación y ritmo del turno (190–220, migración 0003). Los moldes no vaciados ya no son causa de paro: el paro por equipo se calcula (no vaciados × ciclo).
 - [x] Entrega 2d-1: cuentas locales (supervisor, Calidad, administrador) con contraseña Argon2id, primer administrador, contraseña temporal, cierre de sesión por inactividad (2 h), Configuración → Usuarios y autoría en turnos, paros y ritmo (migración 0004).
 - [x] Entrega 2d-2: cierre de turno con revisión previa (pendientes que impiden cerrar y avisos que se confirman), reapertura por Calidad o Admin con motivo, programados que el supervisor captura una vez y solo Calidad o Admin corrigen con motivo, historial del turno y fechas de la bitácora en hora de planta. `THIRD-PARTY-NOTICES.md` con las licencias de terceros.
-- [ ] Entrega 2e: editor de catálogos en Configuración.
+- [x] Entrega 2e-1: Configuración → Causas de paro para Calidad y Admin: buscar, agregar causas y subáreas, renombrar, mover, desactivar y fusionar; varios encabezados de Excel por causa (migración 0005), motivo obligatorio cuando un cambio reclasifica paros ya capturados, respaldo automático de la base antes de cada migración.
+- [ ] Entrega 2e-2: números de parte, carga del reporte desde Configuración (crear o vincular encabezados nuevos) y categoría del área con vigencia.
 
 ## Licencias de terceros
 

@@ -17,7 +17,7 @@ from amsa_ht.db.arranque import preparar_base
 from amsa_ht.db.sesion import crear_fabrica
 from amsa_ht.web import sesion
 from amsa_ht.web.plantillas import crear_plantillas, render
-from amsa_ht.web.rutas import captura, cuentas, horas, inicio
+from amsa_ht.web.rutas import captura, configuracion, cuentas, horas, inicio
 
 
 def crear_app(config: Config | None = None) -> FastAPI:
@@ -31,6 +31,7 @@ def crear_app(config: Config | None = None) -> FastAPI:
     app.state.plantillas = crear_plantillas()
     app.mount("/static", StaticFiles(directory=PAQUETE_DIR / "static"), name="static")
     app.include_router(cuentas.router)
+    app.include_router(configuracion.router)
     app.include_router(inicio.router)
     app.include_router(captura.router)
     app.include_router(horas.router)

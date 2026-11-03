@@ -107,7 +107,7 @@ def test_guarda_catalogos(sesion, reporte):
     assert set(sesion.scalars(select(SubareaParo.nombre))) == {"Mtto-Molino", "Mtto-DISA"}
 
     elevador = sesion.scalar(select(CausaParo).where(CausaParo.nombre == "Elevador de aditivos"))
-    assert elevador.clave_excel == "MANTENIMIENTO|MMTO-MOLINO|ELVADOR DE ADICTIVOS"
+    assert [e.clave for e in elevador.encabezados] == ["MANTENIMIENTO|MMTO-MOLINO|ELVADOR DE ADICTIVOS"]
     assert elevador.subarea.nombre == "Mtto-Molino"
     inspeccion = sesion.scalar(select(CausaParo).where(CausaParo.nombre == "Inspección de molde"))
     assert inspeccion.subarea_id is None and inspeccion.area.nombre == "Calidad"

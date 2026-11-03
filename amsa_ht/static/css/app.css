@@ -162,7 +162,7 @@ a.boton-sec { display: inline-flex; align-items: center; text-decoration: none; 
 .contenido-angosto { max-width: 520px; padding-top: 48px; }
 .tarjeta-cuenta { gap: var(--space-4); padding: var(--space-6); }
 .formulario-cuenta { display: flex; flex-direction: column; gap: 12px; }
-.formulario-cuenta .boton { align-self: flex-start; }
+.formulario-cuenta .boton, .formulario-cuenta .boton-sec { align-self: flex-start; }
 .formulario-usuario { grid-template-columns: minmax(200px, 2fr) minmax(160px, 1.4fr) minmax(150px, 1fr) minmax(170px, 1.2fr) auto; }
 .rejilla-usuarios { min-width: 1100px; display: flex; flex-direction: column; }
 .fila-usuario { display: grid; grid-template-columns: 170px minmax(200px, 1.5fr) 160px 96px minmax(150px, 1fr) 96px 260px;
@@ -183,3 +183,20 @@ a.boton-sec { display: inline-flex; align-items: center; text-decoration: none; 
 .formulario-motivo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .formulario-motivo .campo { flex: 1 1 360px; }
 .formulario-correccion { grid-template-columns: minmax(260px, 2fr) 150px minmax(240px, 2fr) auto; }
+
+/* ---------------------------------------------------------------- configuración */
+.subnav { display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 1px solid var(--hairline); }
+.subnav-item { padding: 8px 14px; color: var(--ink-2); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.subnav-item.activa { color: var(--ink); font-weight: 600; border-bottom-color: var(--cian); }
+.subnav-item.pronto { color: var(--muted); cursor: default; }
+.formulario-busqueda { grid-template-columns: minmax(260px, 2fr) minmax(200px, 1fr) auto; }
+.formulario-fusion { grid-template-columns: minmax(240px, 1.4fr) minmax(240px, 1.4fr) minmax(220px, 1.2fr) auto; }
+.titulo-tarjeta .chip { margin-left: var(--space-2); vertical-align: middle; font-weight: 600; }
+.rejilla-causas { min-width: 1100px; display: flex; flex-direction: column; }
+.fila-causa { display: grid; grid-template-columns: minmax(220px, 1.3fr) minmax(280px, 1.5fr) 96px 56px minmax(180px, 1fr) 96px;
+  gap: var(--space-2); align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--hairline); }
+.fila-causa .num { text-align: right; font-variant-numeric: tabular-nums; }
+.fila-causa:target { background: var(--cian-tint); }
+.encabezados { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.encabezados .mono { font-size: 12px; }
+.motivo-fila { grid-column: 1 / -1; }

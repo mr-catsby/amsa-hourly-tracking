@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import date, datetime
 
 import pytest
@@ -23,10 +24,10 @@ from amsa_ht.db.modelos import (
 from amsa_ht.servicios import parametros
 
 
-def test_crea_las_14_tablas(motor):
+def test_crea_las_15_tablas(motor):
     tablas = set(inspect(motor).get_table_names()) - {"alembic_version"}
     assert tablas == set(Base.metadata.tables)
-    assert len(tablas) == 14
+    assert len(tablas) == 15
 
 
 def test_la_migracion_coincide_con_los_modelos(motor):
@@ -37,7 +38,7 @@ def test_la_migracion_coincide_con_los_modelos(motor):
 
 
 def test_esquema_al_dia(motor):
-    assert revision_actual(motor) == revision_esperada() == "0004"
+    assert revision_actual(motor) == revision_esperada() == "0005"
 
 
 def test_ajustes_sqlite(motor):
@@ -150,10 +151,10 @@ def test_actualiza_una_base_de_la_entrega_1b(config):
     motor.dispose()
 
     motor = preparar_base(config)
-    assert revision_actual(motor) == "0004"
+    assert revision_actual(motor) == "0005"
     with motor.connect() as conexion:
         assert conexion.execute(text("SELECT nombre FROM area_paro")).scalar() == "Calidad"
-        assert "clave_excel" in {c["name"] for c in inspect(conexion).get_columns("causa_paro")}
+        assert "encabezado_excel" in inspect(conexion).get_table_names()
         assert "ritmo_moldes_h" in {c["name"] for c in inspect(conexion).get_columns("registro_turno")}
     motor.dispose()
 
@@ -184,3 +185,69 @@ def test_actualiza_una_base_de_la_entrega_2b(config):
         fila = conexion.execute(text("SELECT fecha_produccion, ritmo_moldes_h FROM registro_turno")).one()
     assert tuple(fila) == ("2026-09-01", None)
     motor.dispose()
+
+
+def test_actualiza_una_base_de_la_entrega_2d(config):
+    """Los encabezados de Excel de la columna causa_paro.clave_excel pasan a la tabla encabezado_excel."""
+    from alembic import command
+
+    from amsa_ht.config import asegurar_dir_local
+    from amsa_ht.db.migrar import _config_alembic
+    from amsa_ht.db.sesion import crear_motor
+
+    asegurar_dir_local(config)
+    motor = crear_motor(config.url_db)
+    cfg = _config_alembic()
+    with motor.begin() as conexion:
+        cfg.attributes["connection"] = conexion
+        command.upgrade(cfg, "0004")
+        conexion.execute(text("INSERT INTO area_paro (nombre, categoria, orden) VALUES ('Mantenimiento', 'no_planificado', 1)"))
+        conexion.execute(text("INSERT INTO causa_paro (area_id, nombre, clave_excel, activa) VALUES "
+                              "(1, 'Hornos', 'MANTENIMIENTO|MTTO-HORNOS|HORNOS', 1), (1, 'Grúa', NULL, 1)"))
+        # Un turno con un paro que apunta a la causa: la tabla de causas se recrea sin romperlo.
+        conexion.execute(text("INSERT INTO linea (nombre, activa) VALUES ('DISA', 1)"))
+        conexion.execute(text("INSERT INTO turno (clave, nombre, hora_inicio, hora_fin, horas_disponibles, orden, activo)"
+                              " VALUES ('1', '1°', '06:00:00', '14:00:00', 8, 1, 1)"))
+        conexion.execute(text("INSERT INTO registro_turno (fecha_produccion, turno_id, linea_id, horas_disponibles, opero, estado)"
+                              " VALUES ('2026-09-01', 1, 1, 8, 1, 'borrador')"))
+        conexion.execute(text("INSERT INTO evento_paro (registro_turno_id, causa_id, modo, minutos) VALUES (1, 1, 'acumulado', 97)"))
+    motor.dispose()
+
+    motor = preparar_base(config)
+    with motor.connect() as conexion:
+        filas = conexion.execute(text("SELECT clave, causa_id FROM encabezado_excel")).all()
+        assert [tuple(f) for f in filas] == [("MANTENIMIENTO|MTTO-HORNOS|HORNOS", 1)]
+        assert "clave_excel" not in {c["name"] for c in inspect(conexion).get_columns("causa_paro")}
+        assert conexion.execute(text("SELECT causa_id, minutos FROM evento_paro")).one() == (1, 97)
+        assert conexion.execute(text("PRAGMA foreign_keys")).scalar() == 1
+    motor.dispose()
+
+
+def test_respalda_la_base_antes_de_migrar(config):
+    from alembic import command
+
+    from amsa_ht.config import asegurar_dir_local
+    from amsa_ht.db.migrar import _config_alembic
+    from amsa_ht.db.sesion import crear_motor
+
+    preparar_base(config).dispose()                       # base nueva: no hay nada que respaldar
+    assert not (config.dir_datos / "respaldos").exists()
+
+    config.ruta_db.unlink()
+    asegurar_dir_local(config)
+    motor = crear_motor(config.url_db)
+    cfg = _config_alembic()
+    with motor.begin() as conexion:
+        cfg.attributes["connection"] = conexion
+        command.upgrade(cfg, "0004")
+        conexion.execute(text("INSERT INTO area_paro (nombre, categoria, orden) VALUES ('Calidad', 'no_planificado', 1)"))
+    motor.dispose()
+
+    preparar_base(config).dispose()
+    copias = list((config.dir_datos / "respaldos").glob("antes-de-0005-desde-0004-*.db"))
+    assert len(copias) == 1
+    with sqlite3.connect(copias[0]) as copia:
+        assert copia.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004",)
+        assert copia.execute("SELECT nombre FROM area_paro").fetchone() == ("Calidad",)
+    preparar_base(config).dispose()                       # ya al día: no repite el respaldo
+    assert len(list((config.dir_datos / "respaldos").glob("*.db"))) == 1

@@ -7,7 +7,9 @@ Lee una hoja de día y toma:
 
 Es idempotente: se puede correr cada mes. Crea lo que falta, no borra nada y
 deja en la bitácora cada cambio a un número de parte existente. Las causas que
-ya existen no se tocan, para respetar correcciones hechas en la app.
+ya existen no se tocan, para respetar correcciones hechas en la app: se reconocen
+por su encabezado de Excel (tabla encabezado_excel), aunque se hayan renombrado,
+movido o fusionado en Configuración.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from typing import Any, Iterable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from amsa_ht.db.modelos import AreaParo, Bitacora, CausaParo, NumeroParte, SubareaParo
+from amsa_ht.db.modelos import AreaParo, Bitacora, CausaParo, EncabezadoExcel, NumeroParte, SubareaParo
 
 # ---------------------------------------------------------------- reglas del reporte
 
@@ -293,7 +295,7 @@ def guardar(sesion: Session, lectura: Lectura, usuario_id: int | None = None,
     res = Resultado(hoja=lectura.hoja, omitidas=list(lectura.omitidas))
     areas = {a.nombre: a for a in sesion.scalars(select(AreaParo))}
     subareas = {(s.area_id, s.nombre): s for s in sesion.scalars(select(SubareaParo))}
-    claves = set(sesion.scalars(select(CausaParo.clave_excel).where(CausaParo.clave_excel.is_not(None))))
+    claves = set(sesion.scalars(select(EncabezadoExcel.clave)))
 
     for orden, (original, (nombre, categoria)) in enumerate(AREAS.items(), start=1):
         if nombre not in areas:
@@ -328,7 +330,7 @@ def guardar(sesion: Session, lectura: Lectura, usuario_id: int | None = None,
             res.causas_existentes += 1
             continue
         sesion.add(CausaParo(area_id=area.id, subarea_id=subarea.id if subarea else None,
-                             nombre=nombre_causa, clave_excel=clave))
+                             nombre=nombre_causa, encabezados=[EncabezadoExcel(clave=clave)]))
         claves.add(clave)
         res.causas_nuevas += 1
 

@@ -15,8 +15,8 @@ def test_inicio_muestra_el_nombre_y_la_barra(cliente):
 
 def test_inicio_muestra_la_base_y_los_parametros(cliente):
     texto = cliente.get("/").text
-    assert "esquema 0004" in texto
-    assert "14 tablas" in texto
+    assert "esquema 0005" in texto
+    assert "15 tablas" in texto
     assert "195" in texto        # ritmo
     assert "18.46" in texto      # ciclo = 3600 / 195
     assert "1,560" in texto      # meta 1° = 195 × 8
@@ -25,7 +25,7 @@ def test_inicio_muestra_la_base_y_los_parametros(cliente):
 
 def test_salud(cliente):
     datos = cliente.get("/salud").json()
-    assert datos == {"estado": "ok", "version": datos["version"], "esquema": "0004", "turnos": 3}
+    assert datos == {"estado": "ok", "version": datos["version"], "esquema": "0005", "turnos": 3}
 
 
 def test_estaticos_se_sirven(cliente):

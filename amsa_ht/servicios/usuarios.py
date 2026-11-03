@@ -29,6 +29,7 @@ PERMISOS: dict[str, set[str]] = {
     "cerrar_turno": {"supervisor", "calidad", "admin"},
     "reabrir_turno": {"calidad", "admin"},
     "corregir_programados": {"calidad", "admin"},
+    "editar_catalogos": {"calidad", "admin"},
     "administrar_usuarios": {"admin"},
 }
 

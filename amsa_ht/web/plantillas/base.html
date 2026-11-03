@@ -19,13 +19,13 @@
   {% if not sin_nav %}
   <nav aria-label="Secciones" class="nav">
     {% for clave, nombre, ruta in secciones %}
-      {% set solo_admin = clave == "configuracion" and not (yo and yo.puede("administrar_usuarios")) %}
+      {% set solo_admin = clave == "configuracion" and not (yo and (yo.puede("administrar_usuarios") or yo.puede("editar_catalogos"))) %}
       {% if clave == activa %}
         <a href="{{ ruta }}" aria-current="page" class="nav-item activa">{{ nombre }}</a>
       {% elif ruta and not solo_admin %}
         <a href="{{ ruta }}" class="nav-item">{{ nombre }}</a>
       {% else %}
-        <span class="nav-item pronto" title="{{ 'Solo administradores' if solo_admin else 'Próximamente' }}">{{ nombre }}</span>
+        <span class="nav-item pronto" title="{{ 'Solo Calidad y administradores' if solo_admin else 'Próximamente' }}">{{ nombre }}</span>
       {% endif %}
     {% endfor %}
   </nav>

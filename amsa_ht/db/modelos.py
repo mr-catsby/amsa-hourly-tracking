@@ -1,4 +1,4 @@
-"""Modelo de datos (14 tablas).
+"""Modelo de datos (15 tablas).
 
 El registro base es el turno capturado (fecha de producción + turno + línea).
 Los indicadores (EGP, D, R, C, cumplimiento) se CALCULAN desde estos registros;
@@ -137,15 +137,30 @@ class CausaParo(Base):
     area_id: Mapped[int] = mapped_column(ForeignKey("area_paro.id"))
     subarea_id: Mapped[int | None] = mapped_column(ForeignKey("subarea_paro.id"))
     nombre: Mapped[str] = mapped_column(String(80))
-    # Encabezado original del REPORTE-PRODUCCION ("ÁREA|SUBÁREA|CAUSA"): el importador
-    # lo usa para encontrar la causa aunque el nombre visible se haya corregido.
-    clave_excel: Mapped[str | None] = mapped_column(String(200), unique=True)
     activa: Mapped[bool] = mapped_column(default=True)
 
     area: Mapped[AreaParo] = relationship(back_populates="causas")
     subarea: Mapped[SubareaParo | None] = relationship()
+    encabezados: Mapped[list[EncabezadoExcel]] = relationship(back_populates="causa", order_by="EncabezadoExcel.id")
 
     __table_args__ = (UniqueConstraint("area_id", "subarea_id", "nombre"),)
+
+
+class EncabezadoExcel(Base):
+    """Encabezado de columna del REPORTE-PRODUCCION ("ÁREA|SUBÁREA|CAUSA") que corresponde a una causa.
+
+    Una causa puede tener varios: el original, los de causas que se le fusionaron y los
+    que se vinculen al cargar reportes nuevos. Así el importador la encuentra aunque el
+    nombre visible, el área o la subárea se hayan cambiado en la app.
+    """
+
+    __tablename__ = "encabezado_excel"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    clave: Mapped[str] = mapped_column(String(200), unique=True)
+    causa_id: Mapped[int] = mapped_column(ForeignKey("causa_paro.id"))
+
+    causa: Mapped[CausaParo] = relationship(back_populates="encabezados")
 
 
 # ---------------------------------------------------------------- captura

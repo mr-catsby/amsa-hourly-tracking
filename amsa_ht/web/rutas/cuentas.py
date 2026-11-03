@@ -114,6 +114,7 @@ def _pantalla_usuarios(request: Request, s, error: str | None = None, error_id: 
     s.rollback()
     return render(request, "config_usuarios.html", {
         "activa": "configuracion",
+        "sub_activa": "usuarios",
         "lista": usuarios.lista(s),
         "roles": ROLES,
         "rol_texto": usuarios.ROL_TEXTO,

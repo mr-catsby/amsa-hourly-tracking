@@ -19,11 +19,33 @@ def _config_alembic() -> AlembicConfig:
     return cfg
 
 
+class MigracionInvalida(RuntimeError):
+    pass
+
+
 def actualizar_esquema(motor: Engine) -> None:
+    """Aplica las migraciones pendientes.
+
+    En SQLite algunos cambios recrean la tabla (copiar, borrar la vieja, renombrar).
+    Con las llaves foráneas activas, borrar la vieja fallaría si otras filas la
+    referencian (p. ej. paros que apuntan a una causa). Se apagan solo durante la
+    migración, fuera de la transacción como exige SQLite, y antes de confirmar se
+    verifica que ninguna referencia quedó rota.
+    """
     cfg = _config_alembic()
-    with motor.begin() as conexion:
-        cfg.attributes["connection"] = conexion
-        command.upgrade(cfg, "head")
+    with motor.connect() as conexion:
+        conexion.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        conexion.commit()
+        try:
+            with conexion.begin():
+                cfg.attributes["connection"] = conexion
+                command.upgrade(cfg, "head")
+                rotas = conexion.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+                if rotas:
+                    raise MigracionInvalida(f"La migración dejó referencias rotas: {rotas[:5]}")
+        finally:
+            conexion.exec_driver_sql("PRAGMA foreign_keys=ON")
+            conexion.commit()
 
 
 def revision_actual(motor: Engine) -> str | None:

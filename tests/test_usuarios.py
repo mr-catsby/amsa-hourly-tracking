@@ -174,7 +174,7 @@ def test_supervisor_no_entra_a_usuarios(cliente):
     r = cliente.get("/configuracion/usuarios", headers={"accept": "text/html"})
     assert r.status_code == 403 and "Sin permiso" in r.text
     assert cliente.post("/configuracion/usuarios", data={**SUPER, "usuario": "colado"}).status_code == 403
-    assert 'title="Solo administradores">Configuración' in cliente.get("/captura").text
+    assert 'title="Solo Calidad y administradores">Configuración' in cliente.get("/captura").text
 
 
 def test_usuario_desactivado_sale_de_la_app(cliente):

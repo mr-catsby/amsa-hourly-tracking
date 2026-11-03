@@ -48,6 +48,8 @@ def correr_online() -> None:
 
     motor = crear_motor(_url())
     with motor.connect() as conexion:
+        conexion.exec_driver_sql("PRAGMA foreign_keys=OFF")  # ver amsa_ht.db.migrar.actualizar_esquema
+        conexion.commit()
         _configurar(connection=conexion)
         with context.begin_transaction():
             context.run_migrations()
