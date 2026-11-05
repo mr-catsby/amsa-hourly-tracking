@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 202 pruebas
+python -m pytest                      # 222 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -25,7 +25,7 @@ Al abrir, la app crea la base en `%LOCALAPPDATA%\AMSA-HT\amsa_ht.db`, la lleva a
 | `python -m amsa_ht.escritorio` | Abre la app en su ventana de escritorio |
 | `uvicorn amsa_ht.main:crear_app --factory --reload` | Modo desarrollo en el navegador, se recarga al guardar |
 | `python -m pytest` | Corre las pruebas (cada prueba usa una base temporal) |
-| `python -m amsa_ht.scripts.cargar_catalogos REPORTE.xlsx` | Carga áreas, causas y números de parte. `--simular` muestra el resultado sin guardar; `--ver-nombres` lista cada encabezado y su nombre corregido |
+| `python -m amsa_ht.scripts.cargar_catalogos REPORTE.xlsx` | Carga áreas, causas y números de parte sin preguntar (en la app, mejor Configuración → Cargar reporte, que muestra qué cambia antes de guardar). `--simular` muestra el resultado sin guardar; `--ver-nombres` lista cada encabezado y su nombre corregido |
 | `python -m amsa_ht.scripts.generar_tokens` | Regenera `static/css/tokens.css` después de reemplazar `amsa_ht/diseno/tokens.json` |
 | `python -m amsa_ht.scripts.generar_avisos` | Regenera `THIRD-PARTY-NOTICES.md` (licencias de terceros) después de cambiar dependencias; `--revisar` solo verifica que todas sean permisivas |
 | `alembic revision --autogenerate -m "..."` | Crea una migración después de cambiar `amsa_ht/db/modelos.py` |
@@ -54,6 +54,8 @@ amsa_ht/
 │  ├─ parametros.py   parámetros con vigencia, validación y bitácora
 │  ├─ catalogos.py    lectura del REPORTE-PRODUCCION y carga de catálogos
 │  ├─ catalogo_paros.py  editor de causas: agregar, renombrar, mover, desactivar, fusionar
+│  ├─ catalogo_partes.py números de parte: agregar, editar, desactivar
+│  ├─ carga_reporte.py   subir el reporte, vista previa, crear o vincular encabezados nuevos
 │  ├─ captura.py      abrir turno y producción por número de parte
 │  ├─ paros.py        paros con hora y acumulados, ventana del turno, traslapes
 │  ├─ usuarios.py     cuentas locales, contraseñas Argon2id, roles y permisos
@@ -86,7 +88,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 2d-1: cuentas locales (supervisor, Calidad, administrador) con contraseña Argon2id, primer administrador, contraseña temporal, cierre de sesión por inactividad (2 h), Configuración → Usuarios y autoría en turnos, paros y ritmo (migración 0004).
 - [x] Entrega 2d-2: cierre de turno con revisión previa (pendientes que impiden cerrar y avisos que se confirman), reapertura por Calidad o Admin con motivo, programados que el supervisor captura una vez y solo Calidad o Admin corrigen con motivo, historial del turno y fechas de la bitácora en hora de planta. `THIRD-PARTY-NOTICES.md` con las licencias de terceros.
 - [x] Entrega 2e-1: Configuración → Causas de paro para Calidad y Admin: buscar, agregar causas y subáreas, renombrar, mover, desactivar y fusionar; varios encabezados de Excel por causa (migración 0005), motivo obligatorio cuando un cambio reclasifica paros ya capturados, respaldo automático de la base antes de cada migración.
-- [ ] Entrega 2e-2: números de parte, carga del reporte desde Configuración (crear o vincular encabezados nuevos) y categoría del área con vigencia.
+- [x] Entrega 2e-2: Configuración → Números de parte (agregar, editar, desactivar; motivo si cambian las impresiones de una parte con turnos) y Configuración → Cargar reporte: vista previa sin guardar, crear o vincular cada encabezado de paro nuevo (sugiere la causa con el mismo nombre), decidir parte por parte si se aplican los cambios del Excel; el ruido de decimales del Excel ya no cuenta como cambio.
+- [ ] Entrega 2e-3: categoría del área con fecha de vigencia.
 
 ## Licencias de terceros
 

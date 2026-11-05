@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Números de parte{% endblock %}
+{% macro num(v) -%}{{ '' if v is none else ('%g'|format(v)) }}{%- endmacro %}
+{% block contenido %}
+<div>
+  <h1 class="titulo-pantalla">Configuración · Números de parte</h1>
+  <p class="subtitulo">Las columnas de partes del reporte (impresiones, metales, pesos, operadores y costo). Las piezas de cada turno se calculan con las impresiones de aquí.</p>
+</div>
+{% include "_subnav_config.html" %}
+
+{{ aviso_error(error) }}
+
+<section class="tarjeta">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">Buscar</h2>
+    <span class="nota">{{ total }} números de parte</span>
+  </div>
+  <form method="get" action="/configuracion/partes" class="formulario formulario-busqueda-corta">
+    <label class="campo">Código o modelo <input name="q" value="{{ q }}" placeholder="p. ej. 2023388 o C/B"></label>
+    <div class="acciones"><button type="submit" class="boton-sec">Buscar</button>{% if q %}<a href="/configuracion/partes" class="boton-sec">Ver todos</a>{% endif %}</div>
+  </form>
+</section>
+
+<section class="tarjeta" id="partes">
+  <h2 class="titulo-tarjeta">{% if q %}Resultados para «{{ q }}» ({{ filas|length }}){% else %}Catálogo{% endif %}</h2>
+  <div class="desplazable">
+    <div class="rejilla-partes">
+      <div class="fila-parte encabezado-prod">
+        <span>Código</span><span>Modelo</span>
+        {% for campo, etiqueta, tipo, obligatorio in campos %}<span class="num">{{ etiqueta }}</span>{% endfor %}
+        <span>Activo</span><span class="num">Turnos</span><span></span>
+      </div>
+
+      {% set v = valores if error_id is none and error else {} %}
+      <form method="post" action="/configuracion/partes" class="fila-parte fila-alta{% if v %} fila-error{% endif %}">
+        <input name="codigo" maxlength="30" value="{{ v.codigo or '' }}" placeholder="Código nuevo" class="mono" aria-label="Código del número de parte nuevo" required>
+        <input name="modelo" maxlength="80" value="{{ v.modelo or '' }}" placeholder="Modelo" aria-label="Modelo" required>
+        {% for campo, etiqueta, tipo, obligatorio in campos %}
+        <input name="{{ campo }}" inputmode="decimal" value="{{ v[campo] or '' }}" aria-label="{{ etiqueta }}" {% if obligatorio %}required placeholder="0"{% endif %}>
+        {% endfor %}
+        <span></span><span></span>
+        <span class="acciones-fila"><button type="submit" class="boton boton-chico">+ Agregar</button></span>
+      </form>
+
+      {% for f in filas %}
+      {% set p = f.parte %}
+      {% set v = valores if error_id == p.id else {} %}
+      <div class="fila-parte{% if error_id == p.id %} fila-error{% endif %}{% if not p.activo %} fila-inactiva{% endif %}" id="p{{ p.id }}">
+        <span class="mono">{{ p.codigo }}</span>
+        <input form="p{{ p.id }}f" name="modelo" maxlength="80" value="{{ v.modelo if v else p.modelo }}" aria-label="Modelo de {{ p.codigo }}">
+        {% for campo, etiqueta, tipo, obligatorio in campos %}
+        <input form="p{{ p.id }}f" name="{{ campo }}" inputmode="decimal" value="{{ v[campo] if v else num(p[campo]) }}" aria-label="{{ etiqueta }} de {{ p.codigo }}">
+        {% endfor %}
+        <label class="opcion-activo"><input form="p{{ p.id }}f" type="checkbox" name="activo" value="si" {% if ((v.activo == "si") if v else p.activo) %}checked{% endif %}> Activo</label>
+        <span class="num">{{ f.turnos }}</span>
+        <form id="p{{ p.id }}f" method="post" action="/configuracion/partes/{{ p.id }}" class="acciones-fila">
+          <input type="hidden" name="_q" value="{{ q }}">
+          <button type="submit" class="boton-sec boton-chico">Guardar</button>
+        </form>
+        {% if error_id == p.id %}
+        <label class="campo motivo-fila">Motivo del cambio <input form="p{{ p.id }}f" name="motivo" maxlength="300" value="{{ v.motivo or '' }}" placeholder="Queda en la bitácora"></label>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="nota">El código no se edita: es como la carga del reporte reconoce la parte. Si está mal, desactívalo y da de alta el correcto. Un número de parte desactivado deja de aparecer al capturar; los turnos que ya lo usan lo conservan.</p>
+</section>
+{% endblock %}

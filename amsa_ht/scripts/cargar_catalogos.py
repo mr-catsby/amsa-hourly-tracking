@@ -51,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  Áreas nuevas ............ {res.areas_nuevas}")
     print(f"  Subáreas nuevas ......... {res.subareas_nuevas}")
     print(f"  Causas nuevas ........... {res.causas_nuevas}   (ya existían: {res.causas_existentes})")
+    if res.encabezados_vinculados:
+        print(f"  Encabezados vinculados .. {res.encabezados_vinculados}   (a causas con el mismo nombre)")
     print(f"  Números de parte nuevos . {res.partes_nuevas}")
     print(f"  Números actualizados .... {res.partes_actualizadas}   (sin cambio: {res.partes_sin_cambio})")
     if res.omitidas:

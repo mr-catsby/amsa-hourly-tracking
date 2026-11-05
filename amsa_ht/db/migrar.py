@@ -1,3 +1,5 @@
+"""Lleva la base a la última versión del esquema al arrancar la app."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -22,6 +24,14 @@ class MigracionInvalida(RuntimeError):
 
 
 def actualizar_esquema(motor: Engine) -> None:
+    """Aplica las migraciones pendientes.
+
+    En SQLite algunos cambios recrean la tabla (copiar, borrar la vieja, renombrar).
+    Con las llaves foráneas activas, borrar la vieja fallaría si otras filas la
+    referencian (p. ej. paros que apuntan a una causa). Se apagan solo durante la
+    migración, fuera de la transacción como exige SQLite, y antes de confirmar se
+    verifica que ninguna referencia quedó rota.
+    """
     cfg = _config_alembic()
     with motor.connect() as conexion:
         conexion.exec_driver_sql("PRAGMA foreign_keys=OFF")

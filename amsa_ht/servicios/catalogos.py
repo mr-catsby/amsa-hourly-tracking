@@ -14,12 +14,13 @@ movido o fusionado en Configuración.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from amsa_ht.db.modelos import AreaParo, Bitacora, CausaParo, EncabezadoExcel, NumeroParte, SubareaParo
@@ -89,6 +90,13 @@ def _limpiar(texto: Any) -> str:
     t = str(texto).replace("\n", " ")
     t = re.sub(r"\s{3,}", " / ", t)  # tres o más espacios eran un salto de línea en la celda
     return re.sub(r"\s+", " ", t).strip()
+
+
+def igual(a: Any, b: Any) -> bool:
+    """Igualdad que ignora el ruido de los decimales del Excel (146.35199999999998 = 146.352)."""
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+    return a == b
 
 
 def clave_excel(area: str, subarea: str | None, causa: str) -> str:
@@ -282,16 +290,27 @@ class Resultado:
     subareas_nuevas: int = 0
     causas_nuevas: int = 0
     causas_existentes: int = 0
+    encabezados_vinculados: int = 0
     partes_nuevas: int = 0
     partes_actualizadas: int = 0
     partes_sin_cambio: int = 0
+    partes_respetadas: int = 0  # con cambios en el Excel que se decidió no aplicar
     omitidas: list[tuple[int, str]] = field(default_factory=list)
     nombres: list[tuple[str, str]] = field(default_factory=list)  # (encabezado original, nombre visible)
 
 
 def guardar(sesion: Session, lectura: Lectura, usuario_id: int | None = None,
-            confirmar: bool = True) -> Resultado:
-    """Guarda la lectura. Con confirmar=False deja todo sin confirmar (para simular y deshacer)."""
+            confirmar: bool = True, decisiones: dict[str, int | None] | None = None,
+            respetar_partes: set[str] | None = None) -> Resultado:
+    """Guarda la lectura. Con confirmar=False deja todo sin confirmar (para simular y deshacer).
+
+    decisiones: para cada encabezado nuevo, el id de la causa existente a la que se vincula,
+    o None para crearlo como causa nueva (lo que pasa con los que no vienen en el dict).
+    Si al crear ya existe una causa con el mismo nombre en esa área y subárea, se vincula a ella.
+    respetar_partes: códigos cuyos cambios en el Excel no se aplican (se conserva lo de la app).
+    """
+    decisiones = decisiones or {}
+    respetar_partes = respetar_partes or set()
     res = Resultado(hoja=lectura.hoja, omitidas=list(lectura.omitidas))
     areas = {a.nombre: a for a in sesion.scalars(select(AreaParo))}
     subareas = {(s.area_id, s.nombre): s for s in sesion.scalars(select(SubareaParo))}
@@ -329,10 +348,24 @@ def guardar(sesion: Session, lectura: Lectura, usuario_id: int | None = None,
         if clave in claves:
             res.causas_existentes += 1
             continue
-        sesion.add(CausaParo(area_id=area.id, subarea_id=subarea.id if subarea else None,
-                             nombre=nombre_causa, encabezados=[EncabezadoExcel(clave=clave)]))
+        destino = sesion.get(CausaParo, decisiones[clave]) if decisiones.get(clave) else None
+        if destino is None:
+            destino = sesion.scalar(select(CausaParo).where(
+                CausaParo.area_id == area.id, func.lower(CausaParo.nombre) == nombre_causa.lower(),
+                CausaParo.subarea_id.is_(None) if subarea is None else CausaParo.subarea_id == subarea.id))
+        if destino is not None:
+            sesion.add(EncabezadoExcel(clave=clave, causa_id=destino.id))
+            sesion.flush()
+            sesion.add(Bitacora(tabla="encabezado_excel", registro_id=destino.id, accion="alta",
+                                despues={"clave": clave, "causa": destino.nombre}, usuario_id=usuario_id,
+                                motivo=f"Vinculado al cargar el reporte, hoja {lectura.hoja}"))
+            res.encabezados_vinculados += 1
+        else:
+            sesion.add(CausaParo(area_id=area.id, subarea_id=subarea.id if subarea else None,
+                                 nombre=nombre_causa, encabezados=[EncabezadoExcel(clave=clave)]))
+            res.causas_nuevas += 1
+        sesion.flush()
         claves.add(clave)
-        res.causas_nuevas += 1
 
     existentes = {p.codigo: p for p in sesion.scalars(select(NumeroParte))}
     for leida in lectura.partes:
@@ -345,9 +378,12 @@ def guardar(sesion: Session, lectura: Lectura, usuario_id: int | None = None,
             existentes[leida.codigo] = parte
             res.partes_nuevas += 1
             continue
-        antes = {k: getattr(parte, k) for k in nuevos if getattr(parte, k) != nuevos[k]}
+        antes = {k: getattr(parte, k) for k in nuevos if not igual(getattr(parte, k), nuevos[k])}
         if not antes:
             res.partes_sin_cambio += 1
+            continue
+        if leida.codigo in respetar_partes:
+            res.partes_respetadas += 1
             continue
         for k in antes:
             setattr(parte, k, nuevos[k])

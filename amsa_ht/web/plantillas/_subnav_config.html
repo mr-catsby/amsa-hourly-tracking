@@ -2,7 +2,8 @@
 {% set yo = request.state.usuario %}
 <nav class="subnav" aria-label="Secciones de Configuración">
   {% for clave, nombre, ruta, permiso in [("causas", "Causas de paro", "/configuracion/causas", "editar_catalogos"),
-                                         ("partes", "Números de parte", None, "editar_catalogos"),
+                                         ("partes", "Números de parte", "/configuracion/partes", "editar_catalogos"),
+                                         ("carga", "Cargar reporte", "/configuracion/carga", "editar_catalogos"),
                                          ("usuarios", "Usuarios", "/configuracion/usuarios", "administrar_usuarios"),
                                          ("parametros", "Parámetros", None, "administrar_usuarios")] %}
     {% if yo and yo.puede(permiso) %}

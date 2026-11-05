@@ -200,3 +200,18 @@ a.boton-sec { display: inline-flex; align-items: center; text-decoration: none; 
 .encabezados { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .encabezados .mono { font-size: 12px; }
 .motivo-fila { grid-column: 1 / -1; }
+.formulario-busqueda-corta { grid-template-columns: minmax(260px, 420px) auto; justify-content: start; }
+.rejilla-partes { min-width: 1500px; display: flex; flex-direction: column; }
+.fila-parte { display: grid; grid-template-columns: 110px minmax(180px, 1.5fr) repeat(9, 92px) 92px 56px 96px;
+  gap: var(--space-2); align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--hairline); margin: 0;
+  font-variant-numeric: tabular-nums; }
+.fila-parte .num, .fila-parte input[inputmode="decimal"] { text-align: right; }
+.fila-parte:target { background: var(--cian-tint); }
+.fila-parte.encabezado-prod .num { white-space: normal; line-height: 15px; }
+.formulario-carga { grid-template-columns: minmax(280px, 2fr) minmax(160px, 1fr) auto; }
+.formulario-carga input[type="file"] { padding: 8px; }
+.carga-decisiones { display: flex; flex-direction: column; gap: 10px; }
+.subtitulo-seccion { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.rejilla-carga { min-width: 980px; display: flex; flex-direction: column; }
+.fila-carga { display: grid; grid-template-columns: minmax(220px, 1.3fr) minmax(200px, 1fr) minmax(180px, 1fr) minmax(260px, 1.3fr);
+  gap: var(--space-2); align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--hairline); }

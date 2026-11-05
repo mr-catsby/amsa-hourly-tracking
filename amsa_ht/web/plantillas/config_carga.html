@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error, semaforo %}
+{% block titulo %}{{ app_nombre }} · Cargar reporte{% endblock %}
+{% macro num(v) -%}{{ '—' if v is none else ('%g'|format(v) if v is number else v) }}{%- endmacro %}
+{% block contenido %}
+<div>
+  <h1 class="titulo-pantalla">Configuración · Cargar reporte</h1>
+  <p class="subtitulo">Sube el REPORTE-PRODUCCION-DISA-FUSION del mes para actualizar causas de paro y números de parte. Antes de guardar ves qué cambia.</p>
+</div>
+{% include "_subnav_config.html" %}
+
+{{ aviso_error(error) }}
+
+{% if not vista %}
+<section class="tarjeta">
+  <h2 class="titulo-tarjeta">1 · Subir el archivo</h2>
+  <form method="post" action="/configuracion/carga" enctype="multipart/form-data" class="formulario formulario-carga">
+    <label class="campo">Reporte (.xlsx) <input type="file" name="archivo" accept=".xlsx,.xlsm" required></label>
+    <label class="campo">Hoja (opcional) <input name="hoja" value="{{ hoja }}" placeholder="La primera de día: 1"></label>
+    <div class="acciones"><button type="submit" class="boton">Revisar el reporte</button></div>
+  </form>
+  <p class="nota">Todavía no se guarda nada: en el siguiente paso ves los encabezados de paro nuevos y los cambios en números de parte, y decides. Las causas que ya cambiaste en la app (nombre, área, fusiones) no se tocan.</p>
+</section>
+{% else %}
+<section class="tarjeta">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">2 · Revisa lo que cambia · hoja {{ vista.hoja }}</h2>
+    <span class="nota">{{ vista.encabezados_conocidos }} encabezados de paro ya conocidos · {{ vista.partes_sin_cambio }} números de parte sin cambio</span>
+  </div>
+  {% if vista.sin_cambios %}<div>{{ semaforo("verde", "El catálogo ya está al día con este reporte") }}</div>{% endif %}
+
+  <form method="post" action="/configuracion/carga/{{ token }}" class="carga-decisiones">
+    <input type="hidden" name="hoja" value="{{ hoja }}">
+
+    {% if vista.encabezados_nuevos %}
+    <h3 class="subtitulo-seccion">Encabezados de paro nuevos ({{ vista.encabezados_nuevos|length }})</h3>
+    <p class="nota">Una columna que no estaba en cargas anteriores. Si es una causa nueva, créala; si es una que ya existe con otro texto en el Excel (una corrección de ortografía, por ejemplo), vincúlala para que sus paros se sumen ahí.</p>
+    <div class="desplazable">
+      <div class="rejilla-carga">
+        <div class="fila-carga encabezado-prod"><span>Encabezado en el Excel</span><span>Área · subárea</span><span>Nombre que tendría</span><span>Qué hacer</span></div>
+        {% for e in vista.encabezados_nuevos %}
+        {% set elegido = decisiones["d" ~ e.indice] if ("d" ~ e.indice) in decisiones else (e.sugerida_id|string if e.sugerencia == "mismo nombre" else "crear") %}
+        <div class="fila-carga">
+          <span class="mono">{{ e.original }}</span>
+          <span>{{ e.area }}{% if e.subarea %} · {{ e.subarea }}{% endif %}</span>
+          <span>{{ e.nombre }}{% if e.sugerencia == "parecido" %}<br><span class="nota">¿Es «{{ e.sugerida_nombre }}»? Revísalo.</span>{% endif %}</span>
+          <select name="d{{ e.indice }}" aria-label="Qué hacer con {{ e.original }}">
+            <option value="crear" {% if elegido == "crear" %}selected{% endif %}>Crear causa nueva</option>
+            {% for g in grupos %}<optgroup label="Vincular a · {{ g.nombre }}">{% for c in g.causas %}<option value="{{ c.id }}" {% if elegido == c.id|string %}selected{% endif %}>{{ c.nombre }}{% if c.id == e.sugerida_id %} ({{ e.sugerencia }}){% endif %}</option>{% endfor %}</optgroup>{% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if vista.partes_nuevas %}
+    <h3 class="subtitulo-seccion">Números de parte nuevos ({{ vista.partes_nuevas|length }})</h3>
+    <div class="desplazable">
+      <table class="tabla tabla-completa">
+        <thead><tr><th>Código</th><th>Modelo</th><th class="num">Impresiones</th><th class="num">Metal/molde (kg)</th><th class="num">Peso molde (kg)</th></tr></thead>
+        <tbody>
+        {% for p in vista.partes_nuevas %}<tr><td class="mono">{{ p.codigo }}</td><td>{{ p.modelo }}</td><td class="num">{{ num(p.valores.impresiones) }}</td><td class="num">{{ num(p.valores.metal_molde_kg) }}</td><td class="num">{{ num(p.valores.peso_molde_kg) }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if vista.partes_cambiadas %}
+    <h3 class="subtitulo-seccion">Números de parte con cambios ({{ vista.partes_cambiadas|length }})</h3>
+    <div class="desplazable">
+      <table class="tabla tabla-completa">
+        <thead><tr><th>Actualizar</th><th>Código</th><th>Modelo</th><th>Campo</th><th class="num">En la app</th><th class="num">En el Excel</th></tr></thead>
+        <tbody>
+        {% for p in vista.partes_cambiadas %}{% set marcado = ("p_" ~ p.codigo) in decisiones or not decisiones %}{% for campo, antes, despues in p.cambios %}
+          <tr><td>{% if loop.first %}<label class="opcion-activo"><input type="checkbox" name="p_{{ p.codigo }}" value="si" {% if marcado %}checked{% endif %} aria-label="Actualizar {{ p.codigo }} con el Excel"> Sí</label>{% endif %}</td><td class="mono">{{ p.codigo if loop.first else "" }}</td><td>{{ p.modelo if loop.first else "" }}</td><td>{{ campo }}</td><td class="num">{{ num(antes) }}</td><td class="num"><strong>{{ num(despues) }}</strong></td></tr>
+        {% endfor %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="nota">Desmarca una parte para conservar lo que está en la app (por ejemplo, si la corregiste aquí y el Excel trae el dato viejo). Si cambian las impresiones, cambian las piezas calculadas de los turnos que ya usan esa parte. Cada cambio queda en la bitácora.</p>
+    {% endif %}
+
+    {% if vista.omitidas %}
+    <p class="nota">Filas que no se cargan: {% for fila, por_que in vista.omitidas %}fila {{ fila }}: {{ por_que }}{% if not loop.last %}; {% endif %}{% endfor %}.</p>
+    {% endif %}
+
+    <div class="acciones">
+      {% if not vista.sin_cambios %}<button type="submit" class="boton">Guardar en el catálogo</button>{% endif %}
+      <button type="submit" class="boton-sec" formaction="/configuracion/carga/{{ token }}/descartar" formnovalidate>{{ "Volver" if vista.sin_cambios else "Descartar" }}</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
