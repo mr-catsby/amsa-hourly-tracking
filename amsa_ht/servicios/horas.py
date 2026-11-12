@@ -33,6 +33,7 @@ from amsa_ht.dominio import horas as dh
 from amsa_ht.dominio import produccion as prod
 from amsa_ht.servicios import parametros
 from amsa_ht.servicios.captura import CapturaInvalida, linea_principal, ritmo_del_turno, turnos_activos
+from amsa_ht.servicios.categorias import categorias_vigentes
 from amsa_ht.servicios.paros import ventana
 
 
@@ -314,11 +315,11 @@ class Tablero:
         return self.moldes == self.producidos_captura
 
 
-def _paros_en_hora(registro: RegistroTurno, ini: datetime, fin: datetime) -> list[ParoEnHora]:
+def _paros_en_hora(registro: RegistroTurno, ini: datetime, fin: datetime, cats: dict[int, str]) -> list[ParoEnHora]:
     lista = []
     for e in sorted(registro.paros, key=lambda x: (x.modo != "con_hora", x.inicio or datetime.max, x.id)):
         comun = dict(evento_id=e.id, causa=e.causa.nombre, area=e.causa.area.nombre,
-                     categoria=e.causa.area.categoria, observaciones=e.observaciones or "")
+                     categoria=cats[e.causa.area_id], observaciones=e.observaciones or "")
         if e.modo == "con_hora":
             m = dh.traslape(e.inicio, e.fin, ini, fin)
             if m:
@@ -340,13 +341,14 @@ def tablero(sesion: Session, registro: RegistroTurno) -> Tablero:
     t = Tablero(ventana=f"{_fmt(v_ini)}–{_fmt(v_fin)}", ritmo=ritmo, ritmo_config=int(p["ritmo_moldes_h"]),
                 ciclo_s=parametros.tiempo_ciclo_s(ritmo), tolerancia=int(p["tolerancia_t_muerto_min"]))
     moldes_por_hora = {h.inicio: h.moldes for h in registro.horas}
+    cats = categorias_vigentes(sesion, registro.fecha_produccion)
 
     acum_real = acum_meta = 0
     for ini, fin in intervalos(registro):
         mins = dh.minutos(ini, fin)
         meta = dh.meta(ritmo, mins)
         moldes = moldes_por_hora.get(ini)
-        paros = _paros_en_hora(registro, ini, fin)
+        paros = _paros_en_hora(registro, ini, fin, cats)
         np_ = sum(x.minutos for x in paros if x.categoria != "planificado")
         pl = sum(x.minutos for x in paros if x.categoria == "planificado")
         acum_meta += meta
@@ -374,7 +376,7 @@ def tablero(sesion: Session, registro: RegistroTurno) -> Tablero:
     for e in sorted((e for e in registro.paros if e.modo == "acumulado"), key=lambda x: x.id):
         asignado = sum(a.minutos for a in e.asignaciones)
         a = Acumulado(evento_id=e.id, causa=e.causa.nombre, area=e.causa.area.nombre,
-                      categoria=e.causa.area.categoria, observaciones=e.observaciones or "",
+                      categoria=cats[e.causa.area_id], observaciones=e.observaciones or "",
                       minutos=e.minutos, asignado=asignado, por_asignar=e.minutos - asignado)
         for x in sorted(e.asignaciones, key=lambda x: x.intervalo_inicio):
             fin = fin_de.get(x.intervalo_inicio, x.intervalo_inicio)

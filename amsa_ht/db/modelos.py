@@ -1,4 +1,4 @@
-"""Modelo de datos (15 tablas).
+"""Modelo de datos (16 tablas).
 
 El registro base es el turno capturado (fecha de producción + turno + línea).
 Los indicadores (EGP, D, R, C, cumplimiento) se CALCULAN desde estos registros;
@@ -113,6 +113,33 @@ class AreaParo(Base):
         CheckConstraint(
             "categoria IN ('no_planificado', 'por_equipo', 'planificado')", name="categoria_valida"
         ),
+    )
+
+
+class CategoriaArea(Base):
+    """Cambio de categoría de un área a partir de una fecha.
+
+    AreaParo.categoria es la categoría de origen (hoja Glosario); cada fila de aquí la
+    reemplaza desde su fecha. Un turno usa la categoría vigente en su fecha de
+    producción, así que un cambio no reclasifica los turnos anteriores.
+    """
+
+    __tablename__ = "categoria_area"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    area_id: Mapped[int] = mapped_column(ForeignKey("area_paro.id"))
+    categoria: Mapped[str] = mapped_column(String(20))
+    vigente_desde: Mapped[date] = mapped_column(Date)
+    motivo: Mapped[str] = mapped_column(String(300))
+    creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
+    creado_en: Mapped[datetime] = mapped_column(DateTime, default=ahora_local, server_default=func.current_timestamp())
+
+    area: Mapped[AreaParo] = relationship()
+    creado_por: Mapped[Usuario | None] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint("area_id", "vigente_desde"),
+        CheckConstraint("categoria IN ('no_planificado', 'planificado')", name="categoria_valida"),
     )
 
 

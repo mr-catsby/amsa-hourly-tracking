@@ -24,10 +24,10 @@ from amsa_ht.db.modelos import (
 from amsa_ht.servicios import parametros
 
 
-def test_crea_las_15_tablas(motor):
+def test_crea_las_16_tablas(motor):
     tablas = set(inspect(motor).get_table_names()) - {"alembic_version"}
     assert tablas == set(Base.metadata.tables)
-    assert len(tablas) == 15
+    assert len(tablas) == 16
 
 
 def test_la_migracion_coincide_con_los_modelos(motor):
@@ -38,7 +38,7 @@ def test_la_migracion_coincide_con_los_modelos(motor):
 
 
 def test_esquema_al_dia(motor):
-    assert revision_actual(motor) == revision_esperada() == "0005"
+    assert revision_actual(motor) == revision_esperada() == "0006"
 
 
 def test_ajustes_sqlite(motor):
@@ -151,7 +151,7 @@ def test_actualiza_una_base_de_la_entrega_1b(config):
     motor.dispose()
 
     motor = preparar_base(config)
-    assert revision_actual(motor) == "0005"
+    assert revision_actual(motor) == "0006"
     with motor.connect() as conexion:
         assert conexion.execute(text("SELECT nombre FROM area_paro")).scalar() == "Calidad"
         assert "encabezado_excel" in inspect(conexion).get_table_names()
@@ -244,7 +244,7 @@ def test_respalda_la_base_antes_de_migrar(config):
     motor.dispose()
 
     preparar_base(config).dispose()
-    copias = list((config.dir_datos / "respaldos").glob("antes-de-0005-desde-0004-*.db"))
+    copias = list((config.dir_datos / "respaldos").glob("antes-de-0006-desde-0004-*.db"))
     assert len(copias) == 1
     with sqlite3.connect(copias[0]) as copia:
         assert copia.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004",)

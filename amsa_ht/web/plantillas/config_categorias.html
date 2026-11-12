@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import aviso_error %}
+{% block titulo %}{{ app_nombre }} · Categorías de paro{% endblock %}
+{% block contenido %}
+<div>
+  <h1 class="titulo-pantalla">Configuración · Categorías de paro</h1>
+  <p class="subtitulo">Cómo cuenta cada área en el EGP: el paro no planificado resta disponibilidad; el planificado, no. Un cambio aplica desde su fecha y los turnos anteriores conservan la categoría que tenían.</p>
+</div>
+{% include "_subnav_config.html" %}
+
+{{ aviso_error(error) }}
+
+<section class="tarjeta" id="programar">
+  <h2 class="titulo-tarjeta">Programar un cambio</h2>
+  {% set v = valores %}
+  <form method="post" action="/configuracion/categorias" class="formulario formulario-categoria{% if error %} fila-error{% endif %}">
+    <label class="campo">Área
+      <select name="area_id">
+        {% for a in areas if not a.fija %}<option value="{{ a.id }}" {% if v.area_id == a.id|string %}selected{% endif %}>{{ a.nombre }} · hoy {{ textos[a.hoy]|lower }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Cuenta como
+      <select name="categoria">
+        {% for c in programables %}<option value="{{ c }}" {% if v.categoria == c %}selected{% endif %}>{{ textos[c] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Desde <input type="date" name="vigente_desde" value="{{ v.vigente_desde or sugerida.isoformat() }}" required></label>
+    <label class="campo">Motivo <input name="motivo" maxlength="300" value="{{ v.motivo or '' }}" placeholder="p. ej. acuerdo de la revisión mensual de EGP" required></label>
+    <div class="acciones"><button type="submit" class="boton">Programar cambio</button></div>
+    {% if pedir_confirmacion %}
+    <label class="opcion-activo confirmar-retro"><input type="checkbox" name="confirmar" value="si" {% if v.confirmar == "si" %}checked{% endif %}> Confirmo el cambio retroactivo</label>
+    {% endif %}
+  </form>
+  <p class="nota">Con fecha de hoy o anterior, el cambio reclasifica los turnos ya capturados desde esa fecha: la app dice cuántos y pide confirmarlo. «Moldes no vaciados» no cambia, porque su tiempo se calcula con los moldes no vaciados × ciclo. Cada cambio queda en la bitácora.</p>
+</section>
+
+<section class="tarjeta">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">Categoría de cada área</h2>
+    <span class="nota">Hoy es {{ hoy.strftime('%d/%m/%Y') }}</span>
+  </div>
+  <div class="desplazable">
+    <table class="tabla tabla-completa tabla-categorias">
+      <thead><tr><th>Área</th><th>Origen (Glosario)</th><th>Hoy</th><th>Cambios</th></tr></thead>
+      <tbody>
+      {% for a in areas %}
+        <tr id="area-{{ a.id }}">
+          <td><strong>{{ a.nombre }}</strong></td>
+          <td>{{ textos[a.origen] }}</td>
+          <td><span class="chip {{ 'chip-ambar' if a.hoy == 'no_planificado' else 'chip-neutro' }} chip-simple">{{ textos[a.hoy] }}</span>{% if a.fija %} <span class="nota">se calcula, no cambia</span>{% endif %}</td>
+          <td>
+            {% if a.cambios %}
+            <ul class="cambios-categoria">
+              {% for c in a.cambios|reverse %}
+              <li class="{{ 'futuro' if c.futuro else '' }}">
+                <span class="mono">{{ c.vigente_desde.strftime('%d/%m/%Y') }}</span> → <strong>{{ textos[c.categoria] }}</strong>{% if c.futuro %} <span class="chip chip-neutro chip-simple">programado</span>{% endif %}
+                <span class="nota">· {{ c.motivo }} · {{ c.quien }}</span>
+                {% if c.futuro %}
+                <form method="post" action="/configuracion/categorias/{{ c.id }}/quitar" class="en-linea">
+                  <button type="submit" class="boton-texto" aria-label="Quitar el cambio de {{ a.nombre }} del {{ c.vigente_desde.strftime('%d/%m/%Y') }}">Quitar</button>
+                </form>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}<span class="nota">Sin cambios</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="nota">Para revertir un cambio que ya entró en vigor, programa otro con la fecha desde la que debe regresar. Solo se quitan los que todavía no aplican.</p>
+</section>
+{% endblock %}

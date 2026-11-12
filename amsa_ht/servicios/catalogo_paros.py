@@ -14,13 +14,15 @@ las usan las conservan.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Mapping
 
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, object_session, selectinload
 
 from amsa_ht.db.modelos import AreaParo, Bitacora, CausaParo, EncabezadoExcel, EventoParo, SubareaParo
 from amsa_ht.servicios.captura import CapturaInvalida
+from amsa_ht.servicios.categorias import categorias_vigentes
 from amsa_ht.servicios.paros import CATEGORIA_TEXTO
 
 MAX_NOMBRE = 80
@@ -87,6 +89,7 @@ def usos_por_causa(sesion: Session) -> dict[int, int]:
 def catalogo(sesion: Session, texto: str = "", area_id: int | None = None, incluir_inactivas: bool = True) -> list[GrupoArea]:
     """Áreas con sus causas (filtradas por texto o área), en el orden de las columnas del reporte."""
     usos = usos_por_causa(sesion)
+    hoy = categorias_vigentes(sesion, date.today())
     buscar = (texto or "").strip().lower()
     grupos = []
     areas = sesion.scalars(select(AreaParo).options(selectinload(AreaParo.subareas)).order_by(AreaParo.orden))
@@ -95,7 +98,7 @@ def catalogo(sesion: Session, texto: str = "", area_id: int | None = None, inclu
     for a in areas:
         if area_id and a.id != area_id:
             continue
-        g = GrupoArea(a.id, a.nombre, a.categoria, sorted(s.nombre for s in a.subareas))
+        g = GrupoArea(a.id, a.nombre, hoy[a.id], sorted(s.nombre for s in a.subareas))
         for c in causas:
             if c.area_id != a.id or (not incluir_inactivas and not c.activa):
                 continue
@@ -153,9 +156,14 @@ def _sin_duplicado(sesion: Session, area: AreaParo, subarea: SubareaParo | None,
         raise CatalogoInvalido(f"Ya existe «{otra.nombre}» en {lugar}{estado}.")
 
 
+def _categoria_hoy(sesion: Session, area: AreaParo) -> str:
+    return categorias_vigentes(sesion, date.today())[area.id]
+
+
 def _foto(c: CausaParo) -> dict:
+    s = object_session(c)
     return {"nombre": c.nombre, "area": c.area.nombre, "subarea": c.subarea.nombre if c.subarea else None,
-            "categoria": c.area.categoria, "activa": c.activa}
+            "categoria": _categoria_hoy(s, c.area) if s else c.area.categoria, "activa": c.activa}
 
 
 def _causa(sesion: Session, causa_id: int | str | None) -> CausaParo:
@@ -216,10 +224,10 @@ def actualizar_causa(sesion: Session, causa_id: int, datos: Mapping[str, str], a
     _sin_duplicado(sesion, area, subarea, nombre, excepto=c.id)
 
     usos = usos_por_causa(sesion).get(c.id, 0)
-    cambia_categoria = area.categoria != c.area.categoria and usos > 0
-    motivo = _motivo(datos.get("motivo"), cambia_categoria,
-                     f"Esta causa tiene {usos} paros capturados y pasaría de {CATEGORIA_TEXTO[c.area.categoria]} "
-                     f"a {CATEGORIA_TEXTO[area.categoria]}: también cambia cómo cuentan esos paros en el EGP.")
+    de, a = _categoria_hoy(sesion, c.area), _categoria_hoy(sesion, area)
+    motivo = _motivo(datos.get("motivo"), de != a and usos > 0,
+                     f"Esta causa tiene {usos} paros capturados y pasaría de {CATEGORIA_TEXTO[de]} "
+                     f"a {CATEGORIA_TEXTO[a]}: también cambia cómo cuentan esos paros en el EGP.")
 
     c.nombre, c.area, c.subarea, c.activa = nombre, area, subarea, activa
     despues = _foto(c)
@@ -250,7 +258,7 @@ def fusionar(sesion: Session, origen_id: int | str, destino_id: int | str, motiv
     sesion.execute(update(EncabezadoExcel).where(EncabezadoExcel.causa_id == origen.id).values(causa_id=destino.id))
     sesion.add(Bitacora(tabla="causa_paro", registro_id=origen.id, accion="baja", antes=antes,
                         despues={"fusionada_en": destino.id, "nombre": destino.nombre, "area": destino.area.nombre,
-                                 "categoria": destino.area.categoria},
+                                 "categoria": _categoria_hoy(sesion, destino.area)},
                         usuario_id=actor_id, motivo=motivo))
     sesion.flush()
     sesion.expire(origen, ["encabezados"])

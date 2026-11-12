@@ -18,10 +18,11 @@ from datetime import date, datetime, time, timedelta
 from typing import Mapping
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, object_session, selectinload
 
 from amsa_ht.db.modelos import AreaParo, CausaParo, EventoParo, RegistroTurno, SubareaParo
 from amsa_ht.dominio import horas as dh
+from amsa_ht.servicios.categorias import categorias_vigentes
 from amsa_ht.servicios.captura import CapturaInvalida
 
 CATEGORIA_TEXTO = {"no_planificado": "No planificado", "por_equipo": "Por equipo", "planificado": "Planificado"}
@@ -265,6 +266,8 @@ class ResumenParos:
 
 
 def resumen(registro: RegistroTurno) -> ResumenParos:
+    """Paros del turno; cada uno cuenta con la categoría de su área vigente en la fecha del turno."""
+    cats = categorias_vigentes(object_session(registro), registro.fecha_produccion)
     v_ini, v_fin = ventana(registro)
     r = ResumenParos(minutos_turno=int((v_fin - v_ini).total_seconds() // 60), ventana=f"{_fmt(v_ini)}–{_fmt(v_fin)}")
     orden = lambda e: (e.modo != "con_hora", e.inicio or datetime.max, e.id)
@@ -274,10 +277,10 @@ def resumen(registro: RegistroTurno) -> ResumenParos:
         r.filas.append(FilaParo(
             id=e.id, modo=e.modo, inicio=_fmt(e.inicio) if e.inicio else "", fin=_fmt(e.fin) if e.fin else "",
             minutos=e.minutos, causa_id=e.causa_id, causa=e.causa.nombre, area=e.causa.area.nombre,
-            subarea=e.causa.subarea.nombre if e.causa.subarea else None, categoria=e.causa.area.categoria,
+            subarea=e.causa.subarea.nombre if e.causa.subarea else None, categoria=cats[e.causa.area_id],
             observaciones=e.observaciones or "", por_asignar=por_asignar,
         ))
-        r.por_categoria[e.causa.area.categoria] += e.minutos
+        r.por_categoria[cats[e.causa.area_id]] += e.minutos
         r.total += e.minutos
         if e.modo == "acumulado":
             r.acumulados += e.minutos

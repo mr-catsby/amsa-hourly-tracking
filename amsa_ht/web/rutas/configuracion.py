@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from amsa_ht.servicios import carga_reporte as carga
+from amsa_ht.servicios import categorias as catg
 from amsa_ht.servicios import catalogo_partes as cpar
 from amsa_ht.servicios import catalogo_paros as cp
 from amsa_ht.servicios.paros import CATEGORIA_TEXTO
@@ -266,3 +268,67 @@ def carga_descartar(request: Request, token: str):
     exigir(request, "editar_catalogos")
     carga.descartar(request.app.state.config.dir_datos, token)
     return RedirectResponse("/configuracion/carga", status_code=303)
+
+
+# ---------------------------------------------------------------- categorías con vigencia
+
+AVISOS_CATEGORIAS = {"programado": "Cambio de categoría guardado. Aplica desde la fecha que elegiste.",
+                     "quitado": "Cambio programado quitado."}
+
+
+def _primero_del_mes_siguiente(hoy: date) -> date:
+    return date(hoy.year + (hoy.month == 12), hoy.month % 12 + 1, 1)
+
+
+def _pantalla_categorias(request: Request, s, *, error: str | None = None, valores: dict | None = None,
+                         confirmar: bool = False, aviso: str | None = None, status_code: int = 200):
+    s.rollback()
+    hoy = date.today()
+    return render(request, "config_categorias.html", {
+        "activa": "configuracion",
+        "sub_activa": "categorias",
+        "areas": catg.estado(s, hoy),
+        "textos": catg.CATEGORIA_TEXTO,
+        "programables": catg.PROGRAMABLES,
+        "hoy": hoy,
+        "sugerida": _primero_del_mes_siguiente(hoy),
+        "error": error,
+        "valores": valores or {},
+        "pedir_confirmacion": confirmar,
+        "aviso": aviso,
+    }, status_code=status_code)
+
+
+@router.get("/categorias", response_class=HTMLResponse)
+def categorias(request: Request, aviso: str = ""):
+    exigir(request, "editar_catalogos")
+    with request.app.state.fabrica() as s:
+        return _pantalla_categorias(request, s, aviso=AVISOS_CATEGORIAS.get(aviso))
+
+
+@router.post("/categorias")
+async def programar_categoria(request: Request):
+    yo = exigir(request, "editar_catalogos")
+    form = await _formulario(request)
+    with request.app.state.fabrica() as s:
+        try:
+            catg.programar(s, form, yo.id)
+        except catg.CambioPorConfirmar as e:
+            return _pantalla_categorias(request, s, error=str(e), valores=form, confirmar=True, status_code=400)
+        except catg.CategoriaInvalida as e:
+            return _pantalla_categorias(request, s, error=str(e), valores=form,
+                                        confirmar=form.get("confirmar") == "si", status_code=400)
+    return RedirectResponse("/configuracion/categorias?aviso=programado", status_code=303)
+
+
+@router.post("/categorias/{cambio_id}/quitar")
+def quitar_categoria(request: Request, cambio_id: int):
+    yo = exigir(request, "editar_catalogos")
+    with request.app.state.fabrica() as s:
+        try:
+            catg.quitar(s, cambio_id, yo.id)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="No existe ese cambio de categoría.") from None
+        except catg.CategoriaInvalida as e:
+            return _pantalla_categorias(request, s, error=str(e), status_code=400)
+    return RedirectResponse("/configuracion/categorias?aviso=quitado", status_code=303)

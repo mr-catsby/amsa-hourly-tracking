@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 222 pruebas
+python -m pytest                      # 236 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -45,7 +45,7 @@ amsa_ht/
 ├─ main.py            app web (FastAPI): rutas y plantillas
 ├─ escritorio.py      ventana de escritorio (pywebview) sobre 127.0.0.1
 ├─ db/
-│  ├─ modelos.py      15 tablas (encabezado_excel: varios encabezados del reporte por causa)
+│  ├─ modelos.py      16 tablas (encabezado_excel: encabezados del reporte por causa; categoria_area: categoría con vigencia)
 │  ├─ sesion.py       motor SQLite (llaves foráneas, WAL)
 │  ├─ migrar.py       aplica migraciones al arrancar (respaldo previo en arranque.py)
 │  ├─ semilla.py      turnos, línea y parámetros iniciales
@@ -54,6 +54,7 @@ amsa_ht/
 │  ├─ parametros.py   parámetros con vigencia, validación y bitácora
 │  ├─ catalogos.py    lectura del REPORTE-PRODUCCION y carga de catálogos
 │  ├─ catalogo_paros.py  editor de causas: agregar, renombrar, mover, desactivar, fusionar
+│  ├─ categorias.py   categoría de cada área con fecha de vigencia (la que cuenta en cada turno)
 │  ├─ catalogo_partes.py números de parte: agregar, editar, desactivar
 │  ├─ carga_reporte.py   subir el reporte, vista previa, crear o vincular encabezados nuevos
 │  ├─ captura.py      abrir turno y producción por número de parte
@@ -89,7 +90,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 2d-2: cierre de turno con revisión previa (pendientes que impiden cerrar y avisos que se confirman), reapertura por Calidad o Admin con motivo, programados que el supervisor captura una vez y solo Calidad o Admin corrigen con motivo, historial del turno y fechas de la bitácora en hora de planta. `THIRD-PARTY-NOTICES.md` con las licencias de terceros.
 - [x] Entrega 2e-1: Configuración → Causas de paro para Calidad y Admin: buscar, agregar causas y subáreas, renombrar, mover, desactivar y fusionar; varios encabezados de Excel por causa (migración 0005), motivo obligatorio cuando un cambio reclasifica paros ya capturados, respaldo automático de la base antes de cada migración.
 - [x] Entrega 2e-2: Configuración → Números de parte (agregar, editar, desactivar; motivo si cambian las impresiones de una parte con turnos) y Configuración → Cargar reporte: vista previa sin guardar, crear o vincular cada encabezado de paro nuevo (sugiere la causa con el mismo nombre), decidir parte por parte si se aplican los cambios del Excel; el ruido de decimales del Excel ya no cuenta como cambio.
-- [ ] Entrega 2e-3: categoría del área con fecha de vigencia.
+- [x] Entrega 2e-3: Configuración → Categorías: cambio de categoría de un área con fecha desde la que aplica (migración 0006); cada turno usa la categoría vigente en su fecha, así que los turnos anteriores no se reclasifican; un cambio retroactivo dice cuántos turnos toca y pide confirmarlo; los cambios programados se pueden quitar antes de que apliquen; todo con motivo y bitácora.
+- [ ] Fase 2: motor de EGP por turno, día y mes, e importación del histórico del reporte.
 
 ## Licencias de terceros
 

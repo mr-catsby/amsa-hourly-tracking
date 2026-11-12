@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "amsa-hourly-tracking"
-version = "0.10.0"
+version = "0.11.0"
 description = "AMSA – Hourly Tracking: captura y tableros de la línea de moldeo DISA · DANA Autometales"
 readme = "README.md"
 requires-python = ">=3.12"
