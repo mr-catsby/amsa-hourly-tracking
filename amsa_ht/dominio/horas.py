@@ -88,8 +88,3 @@ def ritmo_implicito(minutos_intervalo: int, minutos_paro: int, moldes: int) -> i
     """Ritmo al que tuvo que moldear la DISA para hacer esos moldes en el tiempo sin paro."""
     operando = minutos_intervalo - minutos_paro
     return redondear(moldes * 60 / operando) if operando > 0 else None
-
-
-@dataclass(frozen=True)
-class Evaluacion:
-    
