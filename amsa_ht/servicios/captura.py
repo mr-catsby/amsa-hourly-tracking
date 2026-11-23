@@ -259,6 +259,10 @@ def ritmo_del_turno(sesion: Session, registro: RegistroTurno) -> int:
         return registro.ritmo_moldes_h
     return int(parametros.valor_vigente(sesion, "ritmo_moldes_h", registro.fecha_produccion))
 
+def ritmo_maximo_del_turno(sesion: Session, registro:RegistroTurno) -> int:
+    """Tope de la regla por hora: El ritmo máximo de configuración, nunca menor que el ritmo del turno."""
+    maximo = int(parametros.valor_vigente(sesion, "ritmo_maximo_moldes_h", registro.fecha_produccion))
+    return max(maximo, ritmo_del_turno(sesion, registro))
 
 def resumen(sesion: Session, registro: RegistroTurno) -> Resumen:
     p = parametros.vigentes(sesion, registro.fecha_produccion)

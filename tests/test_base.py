@@ -38,7 +38,7 @@ def test_la_migracion_coincide_con_los_modelos(motor):
 
 
 def test_esquema_al_dia(motor):
-    assert revision_actual(motor) == revision_esperada() == "0006"
+    assert revision_actual(motor) == revision_esperada() == "0007"
 
 
 def test_ajustes_sqlite(motor):
@@ -151,11 +151,13 @@ def test_actualiza_una_base_de_la_entrega_1b(config):
     motor.dispose()
 
     motor = preparar_base(config)
-    assert revision_actual(motor) == "0006"
+    assert revision_actual(motor) == "0007"
     with motor.connect() as conexion:
         assert conexion.execute(text("SELECT nombre FROM area_paro")).scalar() == "Calidad"
         assert "encabezado_excel" in inspect(conexion).get_table_names()
-        assert "ritmo_moldes_h" in {c["name"] for c in inspect(conexion).get_columns("registro_turno")}
+        columnas = {c["name"] for c in inspect(conexion).get_columns("registro_turno")}
+        assert {"ritmo_moldes_h", "modo_moldes", "contador_inicial"} <= columnas
+        assert "lectura" in {c["name"] for c in inspect(conexion).get_columns("produccion_hora")}
     motor.dispose()
 
 
@@ -244,7 +246,7 @@ def test_respalda_la_base_antes_de_migrar(config):
     motor.dispose()
 
     preparar_base(config).dispose()
-    copias = list((config.dir_datos / "respaldos").glob("antes-de-0006-desde-0004-*.db"))
+    copias = list((config.dir_datos / "respaldos").glob("antes-de-0007-desde-0004-*.db"))
     assert len(copias) == 1
     with sqlite3.connect(copias[0]) as copia:
         assert copia.execute("SELECT version_num FROM alembic_version").fetchone() == ("0004",)

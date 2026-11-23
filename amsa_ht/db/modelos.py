@@ -206,6 +206,11 @@ class RegistroTurno(Base):
     # Ritmo al que corrió la DISA en este turno (moldes/h). Vacío = el de Configuración.
     # Mueve la meta por hora, el tiempo de ciclo y el T. muerto x operación.
     ritmo_moldes_h: Mapped[int | None] = mapped_column(Integer)
+    #cómo se capturan los moldes por hora, contador (lectura de la DISA al cierre de cada hora
+    #los moldes salen por diferencia) o moldes (captura manual). Los turnos que abre la app empiezan con el contador
+    # Los moldes que ya existían antes de versión 2f-1 se quedan en moldes (server_default).
+    modo_moldes: Mapped[str] = mapped_column(String(10), default="contador", server_default="moldes")
+    contador_inicial: Mapped[int | None]= mapped_column(Integer) #Lectura inicial al iniciar el turno
     opero: Mapped[bool] = mapped_column(default=True)
     estado: Mapped[str] = mapped_column(String(10), default="borrador")
     creado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
@@ -230,6 +235,7 @@ class RegistroTurno(Base):
     __table_args__ = (
         UniqueConstraint("fecha_produccion", "turno_id", "linea_id"),
         CheckConstraint("estado IN ('borrador', 'cerrado')", name="estado_valido"),
+        CheckConstraint("modo_moldes IN ('contador', 'moldes')", name="modo_moldes_valido"),
     )
 
 
@@ -261,7 +267,12 @@ class ProduccionParte(Base):
 
 
 class ProduccionHora(Base):
-    """Moldes reales por intervalo (hora × hora). La meta se calcula con el ritmo vigente."""
+    """Moldes reales por intervalo (hora × hora). La meta se calcula con el ritmo vigente.
+    
+    En modo contador, 'lectura' es el contador de la DISA al cierre del intervalo y
+    'moldes' se calcula al guardar (lectura - lectura anterior), para que todo lo demás
+    siga leyendo 'moldes igual que antes.
+    """
 
     __tablename__ = "produccion_hora"
 
@@ -279,6 +290,7 @@ class ProduccionHora(Base):
         UniqueConstraint("registro_turno_id", "inicio"),
         CheckConstraint("fin > inicio", name="fin_despues_de_inicio"),
         CheckConstraint("moldes >= 0", name="moldes_no_negativos"),
+        CheckConstraint("lectura IS NULL OR lectura >=0", name="lectura_no_negativa"),
     )
 
 

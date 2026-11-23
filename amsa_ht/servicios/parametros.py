@@ -27,6 +27,8 @@ class Definicion:
 
 DEFINICIONES: dict[str, Definicion] = {
     "ritmo_moldes_h": Definicion("Ritmo estándar DISA", "moldes/h", 195, 190, 220, entero=True),
+    # Regla por hora: moldes a este ritmo + paros no pueden pasar de los minutos de la hora.
+    "ritmo_maximo_moldes_h": Definicion("Ritmo máximo DISA (regla por hora)", "moldes/h", 220, 195, 260, entero=True),
     "pct_desecho": Definicion("Desecho objetivo", "%", 2.0, 0, 20),
     "obj_disponibilidad": Definicion("Objetivo de disponibilidad", "%", 85.0, 0, 100),
     "obj_rendimiento": Definicion("Objetivo de rendimiento", "%", 90.0, 0, 150),
