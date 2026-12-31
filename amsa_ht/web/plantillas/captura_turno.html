@@ -48,6 +48,20 @@
     <div class="kpi">{{ rp.por_categoria.no_planificado|miles }} <span class="unidad">min</span></div>
     <div class="nota">planificado {{ rp.por_categoria.planificado|miles }} min · por equipo {{ res.paro_equipo_min|miles }} min ({{ res.no_vaciados|miles }} no vaciados × ciclo)</div>
   </div>
+  <div class="tarjeta" id="egp">
+    <div class="encabezado">EGP DEL TURNO</div>
+    {% if not egp.opero %}
+      <div class="kpi">—</div>
+      <div class="nota">La línea no operó: el turno no cuenta para el EGP</div>
+    {% elif egp.egp.valor is none %}
+      <div class="kpi">—</div>
+      <div class="nota">Sin tiempo planeado: todo el turno fue paro planificado</div>
+    {% else %}
+      <div class="kpi">{{ egp.egp.valor|pct }}</div>
+      {{ semaforo(egp.egp.estado, {"verde": "En meta", "ambar": "Atención", "rojo": "Fuera de meta"}[egp.egp.estado] ~ " · objetivo " ~ '%.2f'|format(egp.egp.objetivo) ~ " %") }}
+      <div class="nota">D {{ egp.disponibilidad.valor|pct }} · R {{ egp.rendimiento.valor|pct }} · C {{ egp.calidad.valor|pct }}</div>
+    {% endif %}
+  </div>
 </section>
 
 <section class="tarjeta">

@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from amsa_ht.servicios import captura as cap
-from amsa_ht.servicios import cierre, paros
+from amsa_ht.servicios import cierre, egp, paros
 from amsa_ht.web.plantillas import render
 from amsa_ht.web.sesion import exigir, usuario_id
 
@@ -86,6 +86,7 @@ def _pantalla_turno(request: Request, sesion, registro, error: str | None = None
         "r": registro,
         "res": cap.resumen(sesion, registro),
         "rp": paros.resumen(registro_paros),
+        "egp": egp.del_turno(sesion, registro),
         "partes": cap.catalogo_partes(sesion),
         "grupos_causas": paros.opciones_causas(sesion),
         "categorias": paros.CATEGORIA_TEXTO,

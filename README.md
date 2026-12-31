@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 236 pruebas
+python -m pytest                      # 247 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -61,8 +61,9 @@ amsa_ht/
 │  ├─ paros.py        paros con hora y acumulados, ventana del turno, traslapes
 │  ├─ usuarios.py     cuentas locales, contraseñas Argon2id, roles y permisos
 │  ├─ cierre.py       cierre y reapertura del turno, corrección de programados, historial
+│  ├─ egp.py          EGP del turno: D, R, C y semáforos contra los objetivos vigentes
 │  └─ horas.py        hora × hora: moldes por hora, acumulados asignados, ritmo del turno
-├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo, intervalos y T. muerto x op.
+├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo, intervalos, T. muerto x op. y EGP.
 ├─ scripts/           cargar_catalogos, generar_tokens
 ├─ diseno/tokens.json copia del sistema de diseño (colores, tipografía, espaciado)
 ├─ web/
@@ -91,7 +92,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 2e-1: Configuración → Causas de paro para Calidad y Admin: buscar, agregar causas y subáreas, renombrar, mover, desactivar y fusionar; varios encabezados de Excel por causa (migración 0005), motivo obligatorio cuando un cambio reclasifica paros ya capturados, respaldo automático de la base antes de cada migración.
 - [x] Entrega 2e-2: Configuración → Números de parte (agregar, editar, desactivar; motivo si cambian las impresiones de una parte con turnos) y Configuración → Cargar reporte: vista previa sin guardar, crear o vincular cada encabezado de paro nuevo (sugiere la causa con el mismo nombre), decidir parte por parte si se aplican los cambios del Excel; el ruido de decimales del Excel ya no cuenta como cambio.
 - [x] Entrega 2e-3: Configuración → Categorías: cambio de categoría de un área con fecha desde la que aplica (migración 0006); cada turno usa la categoría vigente en su fecha, así que los turnos anteriores no se reclasifican; un cambio retroactivo dice cuántos turnos toca y pide confirmarlo; los cambios programados se pueden quitar antes de que apliquen; todo con motivo y bitácora.
-- [ ] Fase 2: motor de EGP por turno, día y mes, e importación del histórico del reporte.
+- [x] Entrega 3a: EGP del turno (D × R × C) en Captura, con semáforo contra el objetivo. Tiempo planeado = turno − paros planificados; D = (planeado − no planificados − paro por equipo) ÷ planeado; R = vaciados × ciclo ÷ tiempo operativo; C = 100 − desecho objetivo mientras no se capture el desecho real. Los minutos se guardan para sumar día y mes sin promediar porcentajes.
+- [ ] Fase 2: EGP por día y mes, e importación del histórico del reporte.
 
 ## Licencias de terceros
 
