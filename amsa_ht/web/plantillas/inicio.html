@@ -1,8 +1,61 @@
 {% extends "base.html" %}
+{% from "_componentes.html" import semaforo %}
 {% block titulo %}{{ app_nombre }} · Inicio{% endblock %}
 {% block contenido %}
 <h1 class="titulo-pantalla">{{ app_nombre }} está lista</h1>
-<p class="subtitulo">La aplicación corre en esta PC y no necesita internet. La base de datos está al día. Ya puedes <a href="/captura">capturar la producción y los paros del turno</a> y revisar el <a href="/horaxhora">hora × hora</a>; los tableros llegan en la Fase 3.</p>
+<p class="subtitulo">La aplicación corre en esta PC y no necesita internet. La base de datos está al día. Ya puedes <a href="/captura">capturar la producción y los paros del turno</a> y revisar el <a href="/horaxhora">hora × hora</a>.</p>
+
+{% set nombres_mes = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] %}
+{% set ant, sig = tab.anterior, tab.siguiente %}
+{% macro valor_pct(ind) -%}{{ ind.valor|pct if ind else "—" }}{%- endmacro %}
+{% macro chip_ind(ind) -%}
+  {%- if ind and ind.valor is not none -%}
+    {{ semaforo(ind.estado, {"verde": "En meta", "ambar": "Atención", "rojo": "Fuera de meta"}[ind.estado] ~ " · objetivo " ~ '%.2f'|format(ind.objetivo) ~ " %") }}
+  {%- endif -%}
+{%- endmacro %}
+<section class="tarjeta" id="tablero">
+  <div class="tarjeta-titulo">
+    <h2 class="titulo-tarjeta">EGP de {{ nombres_mes[tab.mes - 1] }} {{ tab.anio }}</h2>
+    <form method="get" action="/" class="formulario formulario-linea">
+      <a href="/?mes={{ ant[0] }}-{{ '%02d'|format(ant[1]) }}#tablero">← {{ nombres_mes[ant[1] - 1] }}</a>
+      <label class="campo">Mes <input type="month" name="mes" value="{{ tab.anio }}-{{ '%02d'|format(tab.mes) }}"></label>
+      <button type="submit" class="boton-sec">Ver</button>
+      <a href="/?mes={{ sig[0] }}-{{ '%02d'|format(sig[1]) }}#tablero">{{ nombres_mes[sig[1] - 1] }} →</a>
+    </form>
+  </div>
+  {% if not tab.turnos_contados %}
+    <p class="nota">Todavía no hay turnos capturados en este mes{% if tab.turnos_sin_operar %} en que la línea haya operado{% endif %}.</p>
+  {% else %}
+    {% set m = tab.indicadores %}
+    <div class="kpis">
+      <div><div class="encabezado">EGP DEL MES</div><div class="kpi">{{ valor_pct(m.egp) }}</div>{{ chip_ind(m.egp) }}</div>
+      <div><div class="encabezado">DISPONIBILIDAD</div><div class="kpi">{{ valor_pct(m.disponibilidad) }}</div>{{ chip_ind(m.disponibilidad) }}</div>
+      <div><div class="encabezado">RENDIMIENTO</div><div class="kpi">{{ valor_pct(m.rendimiento) }}</div>{{ chip_ind(m.rendimiento) }}</div>
+      <div><div class="encabezado">CALIDAD</div><div class="kpi">{{ valor_pct(m.calidad) }}</div>{{ chip_ind(m.calidad) }}</div>
+    </div>
+    <p class="nota">{{ tab.turnos_contados }} turnos cuentan{% if tab.turnos_borrador %} ({{ tab.turnos_borrador }} todavía en borrador){% endif %}{% if tab.turnos_sin_operar %} · {{ tab.turnos_sin_operar }} sin operar no cuentan{% endif %}. El día y el mes suman los minutos de sus turnos; no se promedian porcentajes.</p>
+    <table class="tabla tabla-completa tabla-egp">
+      <thead><tr><th>Día</th>{% for clave, nombre in tab.claves_turno %}<th class="num">EGP {{ nombre }}</th>{% endfor %}<th class="num">D</th><th class="num">R</th><th class="num">C</th><th class="num">EGP del día</th></tr></thead>
+      <tbody>
+      {% for d in tab.dias %}
+        {% set i = d.indicadores %}
+        <tr>
+          <td>{{ d.fecha|fecha_corta }}</td>
+          {% for clave, nombre in tab.claves_turno %}
+            {% set c = d.turnos.get(clave) %}
+            <td class="num">{% if c %}<a href="/captura/{{ c.registro_id }}#egp">{% if not c.indicadores.opero %}no operó{% else %}{{ valor_pct(c.indicadores.egp) }}{% endif %}</a>{% if c.estado == "borrador" %} <span class="nota" title="Turno en borrador">·b</span>{% endif %}{% else %}<span class="nota">—</span>{% endif %}</td>
+          {% endfor %}
+          <td class="num">{{ valor_pct(i.disponibilidad) }}</td>
+          <td class="num">{{ valor_pct(i.rendimiento) }}</td>
+          <td class="num">{{ valor_pct(i.calidad) }}</td>
+          <td class="num">{% if i.egp and i.egp.valor is not none %}{{ semaforo(i.egp.estado, i.egp.valor|pct) }}{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="nota">·b = turno en borrador. Cada EGP de turno abre su captura.</p>
+  {% endif %}
+</section>
 
 <section class="tarjetas">
   <div class="tarjeta">

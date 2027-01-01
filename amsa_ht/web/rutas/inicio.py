@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from amsa_ht import __version__
 from amsa_ht.db.migrar import revision_actual
 from amsa_ht.db.modelos import AreaParo, Base, CausaParo, NumeroParte, SubareaParo, Turno
-from amsa_ht.servicios import categorias, parametros
+from amsa_ht.servicios import categorias, parametros, tablero
 from amsa_ht.web.plantillas import render
 
 router = APIRouter()
@@ -24,9 +24,11 @@ CATEGORIAS = {
 
 
 @router.get("/", response_class=HTMLResponse)
-def inicio(request: Request, aviso: str = ""):
+def inicio(request: Request, aviso: str = "", mes: str = ""):
     estado = request.app.state
     with estado.fabrica() as sesion:
+        anio, num_mes = tablero.leer_mes(mes, date.today())
+        tab = tablero.mes(sesion, anio, num_mes)
         turnos = list(sesion.scalars(select(Turno).order_by(Turno.orden)))
         vigentes = parametros.vigentes(sesion, date.today())
         hoy = categorias.categorias_vigentes(sesion, date.today())
@@ -56,6 +58,7 @@ def inicio(request: Request, aviso: str = ""):
         "areas": areas,
         "catalogos": catalogos,
         "categorias": CATEGORIAS,
+        "tab": tab,
     })
 
 

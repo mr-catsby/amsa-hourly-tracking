@@ -34,7 +34,7 @@ def _indicador(valor: float | None, objetivo: float, banda: float) -> Indicador:
     return Indicador(valor, objetivo, prod.estado_semaforo(valor, objetivo, banda))
 
 
-def tiempos(sesion: Session, registro: RegistroTurno) -> de.Tiempos | None:
+def tiempos(sesion: Session, registro: RegistroTurno, pct_desecho: float | None = None) -> de.Tiempos | None:
     """Minutos del turno para el EGP; None si la línea no operó (no cuenta)."""
     if not registro.opero:
         return None
@@ -45,10 +45,12 @@ def tiempos(sesion: Session, registro: RegistroTurno) -> de.Tiempos | None:
         planificado=rp.por_categoria["planificado"],
         no_planificado=rp.por_categoria["no_planificado"],
         vaciados=res.vaciados, no_vaciados=res.no_vaciados, ritmo_moldes_h=res.ritmo,
+        pct_desecho=pct_desecho if pct_desecho is not None
+        else parametros.valor_vigente(sesion, "pct_desecho", registro.fecha_produccion),
     )
 
 
-def indicadores(sesion: Session, t: de.Tiempos | None, p: dict[str, float], opero: bool = True) -> EgpTurno:
+def indicadores(t: de.Tiempos | None, p: dict[str, float], opero: bool = True) -> EgpTurno:
     if t is None:
         return EgpTurno(opero=opero, calculo=None)
     calc = de.calcular(t, p["pct_desecho"])
@@ -64,4 +66,4 @@ def indicadores(sesion: Session, t: de.Tiempos | None, p: dict[str, float], oper
 
 def del_turno(sesion: Session, registro: RegistroTurno) -> EgpTurno:
     p = parametros.vigentes(sesion, registro.fecha_produccion)
-    return indicadores(sesion, tiempos(sesion, registro), p, opero=registro.opero)
+    return indicadores(tiempos(sesion, registro, p["pct_desecho"]), p, opero=registro.opero)

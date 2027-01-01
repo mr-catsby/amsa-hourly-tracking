@@ -19,42 +19,42 @@ from tests.test_paros import CATALOGO, PAROS_1SEP, _datos as _paro
 
 def test_formula_basica():
     # 480 min, 30 planificados, 45 no planificados, 1,200 vaciados y 39 no vaciados a 195 moldes/h
-    t = de.tiempos_turno(480, 30, 45, 1200, 39, 195)
+    t = de.tiempos_turno(480, 30, 45, 1200, 39, 195, 2.0)
     assert t.planeado == 450
     assert round(t.por_equipo, 4) == 12.0            # 39 × 60/195
     assert round(t.operativo, 4) == 393.0
     r = de.calcular(t, pct_desecho=2.0)
     assert round(r.disponibilidad, 2) == 87.33       # 393 ÷ 450
     assert round(r.rendimiento, 2) == 93.95          # 369.23 ÷ 393
-    assert r.calidad == 98.0
+    assert round(r.calidad, 6) == 98.0
     assert round(r.egp, 2) == round(87.3333 * 93.9530 * 98 / 10_000, 2)
 
 
 def test_egp_es_tiempo_neto_entre_planeado_por_calidad():
-    t = de.tiempos_turno(450, 0, 60, 1000, 20, 200)
+    t = de.tiempos_turno(450, 0, 60, 1000, 20, 200, 2.0)
     r = de.calcular(t, 2.0)
     assert r.egp == pytest.approx(100 * t.neto / t.planeado * 0.98)
 
 
 def test_planificado_no_resta_disponibilidad():
-    sin = de.calcular(de.tiempos_turno(480, 0, 0, 1500, 0, 195), 2)
-    con = de.calcular(de.tiempos_turno(480, 60, 0, 1300, 0, 195), 2)
+    sin = de.calcular(de.tiempos_turno(480, 0, 0, 1500, 0, 195, 2), 2)
+    con = de.calcular(de.tiempos_turno(480, 60, 0, 1300, 0, 195, 2), 2)
     assert sin.disponibilidad == con.disponibilidad == 100
 
 
 def test_todo_planificado_no_divide_entre_cero():
-    r = de.calcular(de.tiempos_turno(480, 480, 0, 0, 0, 195), 2)
+    r = de.calcular(de.tiempos_turno(480, 480, 0, 0, 0, 195, 2), 2)
     assert (r.disponibilidad, r.rendimiento, r.egp) == (None, None, None)
 
 
 def test_sin_tiempo_operativo_egp_cero():
-    r = de.calcular(de.tiempos_turno(480, 0, 480, 0, 0, 195), 2)
+    r = de.calcular(de.tiempos_turno(480, 0, 480, 0, 0, 195, 2), 2)
     assert (r.disponibilidad, r.rendimiento, r.egp) == (0, None, 0)
 
 
 def test_dia_y_mes_suman_minutos_no_promedian():
-    a = de.tiempos_turno(480, 0, 240, 780, 0, 195)   # 50 % de D
-    b = de.tiempos_turno(450, 0, 0, 1462, 0, 195)    # 100 % de D
+    a = de.tiempos_turno(480, 0, 240, 780, 0, 195, 2)   # 50 % de D
+    b = de.tiempos_turno(450, 0, 0, 1462, 0, 195, 2)    # 100 % de D
     total = de.calcular(a + b, 2)
     assert total.tiempos.turno == 930
     assert round(total.disponibilidad, 2) == round(100 * 690 / 930, 2)
@@ -108,7 +108,7 @@ def test_usa_el_ritmo_del_turno(sesion, turno_1sep):
 
 def test_usa_el_desecho_vigente(sesion, turno_1sep):
     parametros.fijar(sesion, "pct_desecho", 3.0, date(2026, 9, 1), "prueba")
-    assert egp.del_turno(sesion, turno_1sep).calidad.valor == 97.0
+    assert round(egp.del_turno(sesion, turno_1sep).calidad.valor, 6) == 97.0
 
 
 def test_turno_que_no_opero_no_cuenta(sesion, turno_1sep):

@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # si está bloqueado: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
-python -m pytest                      # 247 pruebas
+python -m pytest                      # 259 pruebas
 python -m amsa_ht.scripts.cargar_catalogos "C:\ruta\REPORTE-PRODUCCION-DISA-FUSION.xlsx"
 python -m amsa_ht.escritorio          # abre la ventana
 ```
@@ -62,6 +62,7 @@ amsa_ht/
 │  ├─ usuarios.py     cuentas locales, contraseñas Argon2id, roles y permisos
 │  ├─ cierre.py       cierre y reapertura del turno, corrección de programados, historial
 │  ├─ egp.py          EGP del turno: D, R, C y semáforos contra los objetivos vigentes
+│  ├─ tablero.py      EGP por día y por mes (suma de minutos de los turnos)
 │  └─ horas.py        hora × hora: moldes por hora, acumulados asignados, ritmo del turno
 ├─ dominio/           cálculos puros: producción, eficiencia, cumplimiento, semáforo, intervalos, T. muerto x op. y EGP.
 ├─ scripts/           cargar_catalogos, generar_tokens
@@ -93,7 +94,8 @@ El nombre visible está solo en `amsa_ht/config.py` (`APP_SIGLA`, `APP_DESCRIPTO
 - [x] Entrega 2e-2: Configuración → Números de parte (agregar, editar, desactivar; motivo si cambian las impresiones de una parte con turnos) y Configuración → Cargar reporte: vista previa sin guardar, crear o vincular cada encabezado de paro nuevo (sugiere la causa con el mismo nombre), decidir parte por parte si se aplican los cambios del Excel; el ruido de decimales del Excel ya no cuenta como cambio.
 - [x] Entrega 2e-3: Configuración → Categorías: cambio de categoría de un área con fecha desde la que aplica (migración 0006); cada turno usa la categoría vigente en su fecha, así que los turnos anteriores no se reclasifican; un cambio retroactivo dice cuántos turnos toca y pide confirmarlo; los cambios programados se pueden quitar antes de que apliquen; todo con motivo y bitácora.
 - [x] Entrega 3a: EGP del turno (D × R × C) en Captura, con semáforo contra el objetivo. Tiempo planeado = turno − paros planificados; D = (planeado − no planificados − paro por equipo) ÷ planeado; R = vaciados × ciclo ÷ tiempo operativo; C = 100 − desecho objetivo mientras no se capture el desecho real. Los minutos se guardan para sumar día y mes sin promediar porcentajes.
-- [ ] Fase 2: EGP por día y mes, e importación del histórico del reporte.
+- [x] Entrega 3b: tablero del mes en Resumen: EGP, D, R y C del mes con semáforo, tabla por día con el EGP de cada turno (liga a su captura) y del día; día y mes suman minutos de sus turnos (no promedian porcentajes); C pondera el desecho vigente de cada día; cuenta turnos en borrador y cerrados, no los que no operaron.
+- [ ] Fase 2: pantalla Tiempo muerto, importación del histórico del reporte, exportación y respaldos.
 
 ## Licencias de terceros
 
