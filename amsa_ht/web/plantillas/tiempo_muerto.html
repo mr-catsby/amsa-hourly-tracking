@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}{{ app_nombre }} · Tiempo muerto{% endblock %}
+{% block contenido %}
+{% set nombres_mes = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] %}
+{% set ant, sig = tm.anterior, tm.siguiente %}
+{% set filtros = "&turno=" ~ (tm.turno or "") ~ "&alcance=" ~ tm.alcance %}
+<div>
+  <h1 class="titulo-pantalla">Tiempo muerto · {{ nombres_mes[tm.mes - 1] }} {{ tm.anio }}</h1>
+  <p class="subtitulo">Pareto de los paros del mes por área y por causa. Cada paro cuenta con la categoría vigente en la fecha de su turno; el paro por equipo son los moldes no vaciados × ciclo. Los turnos en que la línea no operó no cuentan.</p>
+</div>
+
+<section class="tarjeta">
+  <form method="get" action="/tiempomuerto" class="formulario formulario-linea">
+    <a href="/tiempomuerto?mes={{ ant[0] }}-{{ '%02d'|format(ant[1]) }}{{ filtros }}">← {{ nombres_mes[ant[1] - 1] }}</a>
+    <label class="campo">Mes <input type="month" name="mes" value="{{ tm.anio }}-{{ '%02d'|format(tm.mes) }}"></label>
+    <label class="campo">Turno
+      <select name="turno">
+        <option value="" {% if not tm.turno %}selected{% endif %}>Todos</option>
+        {% for t in turnos %}<option value="{{ t.clave }}" {% if tm.turno == t.clave %}selected{% endif %}>{{ t.nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="campo">Paros
+      <select name="alcance">
+        {% for clave, texto in alcances.items() %}<option value="{{ clave }}" {% if tm.alcance == clave %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="boton-sec">Ver</button>
+    <a href="/tiempomuerto?mes={{ sig[0] }}-{{ '%02d'|format(sig[1]) }}{{ filtros }}">{{ nombres_mes[sig[1] - 1] }} →</a>
+  </form>
+  <div class="kpis">
+    <div><div class="encabezado">NO PLANIFICADO</div><div class="kpi">{{ tm.por_categoria.no_planificado|miles }} <span class="unidad">min</span></div></div>
+    <div><div class="encabezado">POR EQUIPO</div><div class="kpi">{{ tm.por_categoria.por_equipo|miles }} <span class="unidad">min</span></div></div>
+    <div><div class="encabezado">PLANIFICADO</div><div class="kpi">{{ tm.por_categoria.planificado|miles }} <span class="unidad">min</span></div></div>
+    <div><div class="encabezado">TURNOS</div><div class="kpi">{{ tm.turnos|miles }}</div></div>
+  </div>
+</section>
+
+{% macro tabla_pareto(filas, titulo, con_detalle) %}
+<section class="tarjeta">
+  <h2 class="titulo-tarjeta">{{ titulo }}</h2>
+  {% if not filas %}
+    <p class="nota">No hay paros de este tipo en el mes.</p>
+  {% else %}
+  <table class="tabla tabla-completa tabla-pareto">
+    <thead><tr><th>{{ "Causa" if con_detalle else "Área" }}</th>{% if con_detalle %}<th>Área · subárea</th>{% endif %}<th>Cuenta como</th><th class="num">Min</th><th class="num">Paros</th><th class="num">%</th><th class="num">% acum.</th><th class="col-barra" aria-hidden="true"></th></tr></thead>
+    <tbody>
+    {% for f in filas %}
+      <tr{% if loop.previtem is defined and loop.previtem.pct_acumulado < 80 <= f.pct_acumulado %} class="corte-80"{% endif %}>
+        <td>{{ f.nombre }}</td>
+        {% if con_detalle %}<td class="nota">{{ f.detalle }}</td>{% endif %}
+        <td class="categoria">{{ categorias[f.categoria] }}</td>
+        <td class="num">{{ f.minutos|miles }}</td>
+        <td class="num">{{ f.eventos|miles }}</td>
+        <td class="num">{{ '%.1f'|format(f.pct) }}</td>
+        <td class="num">{{ '%.1f'|format(f.pct_acumulado) }}</td>
+        <td class="col-barra"><span class="barra-pareto {{ 'barra-' ~ f.categoria }}" style="width: {{ '%.1f'|format(f.barra) }}%"></span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="nota">Total: {{ tm.total|miles }} min. La línea marca dónde se junta el 80 %. En "Moldes no vaciados", Paros cuenta los turnos con moldes no vaciados.</p>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{{ tabla_pareto(tm.areas, "Pareto por área", false) }}
+{{ tabla_pareto(tm.causas, "Pareto por causa", true) }}
+{% endblock %}

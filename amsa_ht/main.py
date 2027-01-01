@@ -17,7 +17,7 @@ from amsa_ht.db.arranque import preparar_base
 from amsa_ht.db.sesion import crear_fabrica
 from amsa_ht.web import sesion
 from amsa_ht.web.plantillas import crear_plantillas, render
-from amsa_ht.web.rutas import captura, configuracion, cuentas, horas, inicio
+from amsa_ht.web.rutas import captura, configuracion, cuentas, horas, inicio, tiempo_muerto
 
 
 def crear_app(config: Config | None = None) -> FastAPI:
@@ -35,6 +35,7 @@ def crear_app(config: Config | None = None) -> FastAPI:
     app.include_router(inicio.router)
     app.include_router(captura.router)
     app.include_router(horas.router)
+    app.include_router(tiempo_muerto.router)
     sesion.instalar(app, config.dir_datos)
 
     @app.exception_handler(StarletteHTTPException)

@@ -223,3 +223,11 @@ a.boton-sec { display: inline-flex; align-items: center; text-decoration: none; 
 .cambios-categoria { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .cambios-categoria li { font-size: 13px; }
 .cambios-categoria li.futuro { color: var(--ink-2); }
+
+/* Tiempo muerto: Pareto */
+.tabla-pareto .col-barra { width: 28%; min-width: 120px; }
+.barra-pareto { display: block; height: 12px; border-radius: 3px; background: var(--serie); }
+.barra-pareto.barra-no_planificado { background: var(--critical); }
+.barra-pareto.barra-por_equipo { background: var(--warning); }
+.barra-pareto.barra-planificado { background: var(--programado); }
+.tabla-pareto tr.corte-80 td { border-top: 2px dashed var(--ink-2); }

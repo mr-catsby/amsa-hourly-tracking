@@ -10,7 +10,7 @@ from amsa_ht.config import APP_DESCRIPTOR, APP_EMPRESA, APP_NOMBRE, APP_SIGLA, P
 
 SECCIONES = [
     ("resumen", "Resumen", "/"),
-    ("tiempo_muerto", "Tiempo muerto", None),
+    ("tiempo_muerto", "Tiempo muerto", "/tiempomuerto"),
     ("hora_x_hora", "Hora × hora", "/horaxhora"),
     ("captura", "Captura", "/captura"),
     ("configuracion", "Configuración", "/configuracion"),
